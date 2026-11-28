@@ -11,12 +11,70 @@ interface CuteCharacterVideoProps {
 }
 
 const DEFAULT_VIDEO = '/assets/characters/niki-cute-anim.mp4';
-const MAX_PROCESS_WIDTH = 360;
+
+const VERT_SRC = `
+  attribute vec2 a_pos;
+  varying vec2 v_uv;
+  void main() {
+    v_uv = a_pos * 0.5 + 0.5;
+    v_uv.y = 1.0 - v_uv.y;
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+  }
+`;
+
+const FRAG_SRC = `
+  precision mediump float;
+  uniform sampler2D u_tex;
+  uniform vec2 u_texel;
+  varying vec2 v_uv;
+
+  float bgMask(vec3 c) {
+    float maxC = max(c.r, max(c.g, c.b));
+    float minC = min(c.r, min(c.g, c.b));
+    float chroma = maxC - minC;
+    float whiteScore = smoothstep(0.86, 0.96, minC);
+    float neutralScore = 1.0 - smoothstep(0.03, 0.11, chroma);
+    return whiteScore * neutralScore;
+  }
+
+  void main() {
+    vec4 color = texture2D(u_tex, v_uv);
+    float centerBg = bgMask(color.rgb);
+
+    // Sample 4 neighbors to softly feather anti-aliased edges
+    float n1 = bgMask(texture2D(u_tex, v_uv + vec2(u_texel.x, 0.0)).rgb);
+    float n2 = bgMask(texture2D(u_tex, v_uv - vec2(u_texel.x, 0.0)).rgb);
+    float n3 = bgMask(texture2D(u_tex, v_uv + vec2(0.0, u_texel.y)).rgb);
+    float n4 = bgMask(texture2D(u_tex, v_uv - vec2(0.0, u_texel.y)).rgb);
+    float neighborBg = (n1 + n2 + n3 + n4) * 0.25;
+
+    float alpha = 1.0 - clamp(centerBg * 0.88 + neighborBg * 0.18, 0.0, 1.0);
+    // Clean up faint white fringe on semi-transparent edge pixels
+    vec3 rgb = mix(color.rgb, color.rgb * 0.92, (1.0 - alpha) * 0.5);
+    gl_FragColor = vec4(rgb * alpha, alpha);
+  }
+`;
+
+type VideoWithRVFC = HTMLVideoElement & {
+  requestVideoFrameCallback?: (cb: () => void) => number;
+  cancelVideoFrameCallback?: (id: number) => void;
+};
+
+function compileShader(gl: WebGLRenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
 
 /**
- * Renders the character MP4 animation on a transparent canvas by flood-filling
- * the exterior white background from the frame borders, preserving white details
- * inside the character (sneakers, eyes, highlights).
+ * GPU-accelerated transparent video renderer using a WebGL fragment shader
+ * with requestVideoFrameCallback for zero-jank, 60fps playback.
  */
 export function CuteCharacterVideo({
   src = DEFAULT_VIDEO,
@@ -27,7 +85,7 @@ export function CuteCharacterVideo({
   playing = true,
 }: CuteCharacterVideoProps) {
   const reducedMotion = useReducedMotion();
-  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const videoRef = useRef<VideoWithRVFC | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hasFrame, setHasFrame] = useState(false);
 
@@ -38,140 +96,123 @@ export function CuteCharacterVideo({
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
 
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return;
+    const gl = canvas.getContext('webgl', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
 
-    let rafId = 0;
+    if (!gl) return;
+
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+    if (!vs || !fs) return;
+
+    const program = gl.createProgram();
+    if (!program) return;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+
+    gl.useProgram(program);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+      gl.STATIC_DRAW
+    );
+
+    const aPos = gl.getAttribLocation(program, 'a_pos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    const uTexel = gl.getUniformLocation(program, 'u_texel');
+
     let cancelled = false;
-    let queue = new Int32Array(0);
-    let visited = new Uint8Array(0);
+    let rafId = 0;
+    let rvfcId = 0;
 
-    const processFrame = () => {
+    const drawFrame = () => {
       if (cancelled) return;
-
       if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
-        const scale = Math.min(1, MAX_PROCESS_WIDTH / video.videoWidth);
-        const w = Math.max(1, Math.round(video.videoWidth * scale));
-        const h = Math.max(1, Math.round(video.videoHeight * scale));
-
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
+        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.uniform2f(uTexel, 1.5 / canvas.width, 1.5 / canvas.height);
         }
 
-        const total = w * h;
-        if (queue.length < total) {
-          queue = new Int32Array(total);
-          visited = new Uint8Array(total);
-        } else {
-          visited.fill(0, 0, total);
-        }
-
-        ctx.drawImage(video, 0, 0, w, h);
-        const frame = ctx.getImageData(0, 0, w, h);
-        const data = frame.data;
-
-        const isBackgroundWhite = (idx: number) => {
-          const p = idx * 4;
-          const r = data[p];
-          const g = data[p + 1];
-          const b = data[p + 2];
-          const max = r > g ? (r > b ? r : b) : g > b ? g : b;
-          const min = r < g ? (r < b ? r : b) : g < b ? g : b;
-          return min > 218 && max - min < 28 && r + g + b > 680;
-        };
-
-        let head = 0;
-        let tail = 0;
-
-        const enqueue = (idx: number) => {
-          if (visited[idx]) return;
-          if (!isBackgroundWhite(idx)) return;
-          visited[idx] = 1;
-          queue[tail++] = idx;
-        };
-
-        // Seed flood fill from all 4 borders
-        for (let x = 0; x < w; x++) {
-          enqueue(x);
-          enqueue((h - 1) * w + x);
-        }
-        for (let y = 1; y < h - 1; y++) {
-          enqueue(y * w);
-          enqueue(y * w + (w - 1));
-        }
-
-        while (head < tail) {
-          const idx = queue[head++];
-          data[idx * 4 + 3] = 0;
-
-          const x = idx % w;
-          const y = (idx - x) / w;
-
-          if (x > 0) enqueue(idx - 1);
-          if (x < w - 1) enqueue(idx + 1);
-          if (y > 0) enqueue(idx - w);
-          if (y < h - 1) enqueue(idx + w);
-        }
-
-        // Soft 1px edge feathering for anti-aliased silhouettes
-        for (let y = 1; y < h - 1; y++) {
-          const row = y * w;
-          for (let x = 1; x < w - 1; x++) {
-            const idx = row + x;
-            if (visited[idx]) continue;
-            if (
-              visited[idx - 1] ||
-              visited[idx + 1] ||
-              visited[idx - w] ||
-              visited[idx + w]
-            ) {
-              const p = idx * 4;
-              const r = data[p];
-              const g = data[p + 1];
-              const b = data[p + 2];
-              const max = r > g ? (r > b ? r : b) : g > b ? g : b;
-              const min = r < g ? (r < b ? r : b) : g < b ? g : b;
-              if (min > 180 && max - min < 36) {
-                const factor = Math.max(0, Math.min(1, (240 - min) / 60));
-                data[p + 3] = Math.round(data[p + 3] * factor);
-              }
-            }
-          }
-        }
-
-        ctx.putImageData(frame, 0, 0);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
         setHasFrame(true);
-      }
-
-      if (!video.paused && !video.ended) {
-        rafId = requestAnimationFrame(processFrame);
       }
     };
 
-    const startPlayback = () => {
-      if (playing) {
-        video.play().catch(() => {});
-        rafId = requestAnimationFrame(processFrame);
+    const scheduleNext = () => {
+      if (cancelled || video.paused || video.ended) return;
+      if (video.requestVideoFrameCallback) {
+        rvfcId = video.requestVideoFrameCallback(() => {
+          drawFrame();
+          scheduleNext();
+        });
       } else {
-        video.pause();
+        rafId = requestAnimationFrame(() => {
+          drawFrame();
+          scheduleNext();
+        });
       }
+    };
+
+    const onLoadedData = () => {
+      drawFrame();
+      scheduleNext();
     };
 
     const onPlay = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(processFrame);
+      drawFrame();
+      scheduleNext();
     };
 
-    video.addEventListener('loadeddata', processFrame);
+    video.addEventListener('loadeddata', onLoadedData);
     video.addEventListener('play', onPlay);
-    startPlayback();
+
+    if (playing) {
+      video.play().catch(() => {});
+      if (video.readyState >= 2) {
+        drawFrame();
+        scheduleNext();
+      }
+    } else {
+      video.pause();
+    }
 
     return () => {
       cancelled = true;
       cancelAnimationFrame(rafId);
-      video.removeEventListener('loadeddata', processFrame);
+      if (rvfcId && video.cancelVideoFrameCallback) {
+        video.cancelVideoFrameCallback(rvfcId);
+      }
+      video.removeEventListener('loadeddata', onLoadedData);
       video.removeEventListener('play', onPlay);
+      gl.deleteTexture(tex);
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
     };
   }, [playing, reducedMotion, src]);
 
@@ -212,7 +253,7 @@ export function CuteCharacterVideo({
         ref={canvasRef}
         aria-label={alt}
         role="img"
-        className={`h-full w-auto object-contain pointer-events-none select-none transition-opacity duration-300 ${
+        className={`h-full w-auto object-contain pointer-events-none select-none transition-opacity duration-200 will-change-transform ${
           hasFrame ? 'opacity-100' : 'opacity-0 absolute inset-0 m-auto'
         }`}
       />
