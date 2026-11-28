@@ -126,6 +126,12 @@
     letter-spacing: -0.03em;
   }
 
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
   .dark ::selection {
     background: rgba(255, 255, 255, 0.9);
     color: #07070a;
@@ -179,11 +185,17 @@
 .aurora-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(90px);
+  filter: blur(60px);
   opacity: var(--aurora-opacity);
   mix-blend-mode: var(--aurora-blend);
   animation: var(--animate-aurora);
   will-change: transform;
+}
+
+@media (min-width: 640px) {
+  .aurora-blob {
+    filter: blur(90px);
+  }
 }
 
 /* ---------- Typography helpers ---------- */
@@ -283,6 +295,17 @@
 .marquee-mask {
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+@media (hover: none) {
+  .surface-card:hover::before {
+    opacity: 0;
+  }
+
+  .surface-card-hover:hover,
+  .btn-glow:hover {
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

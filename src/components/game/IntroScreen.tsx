@@ -108,7 +108,7 @@ export function IntroScreen() {
       </div>
 
       {/* Top bar */}
-      <header className="relative z-20 w-full max-w-7xl mx-auto px-5 sm:px-8 pt-6 flex items-center justify-between">
+      <header className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-4 sm:pt-6 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="w-9 h-9 rounded-xl grid place-items-center bg-zinc-900 text-white dark:bg-white dark:text-[#07070a] font-display font-extrabold text-lg rotate-[-6deg]">
             N
@@ -143,13 +143,13 @@ export function IntroScreen() {
 
       {/* Title */}
       <motion.div
-        className="relative z-20 text-center mt-8 sm:mt-10 px-5"
+        className="relative z-20 text-center mt-5 sm:mt-10 px-4 sm:px-5"
         initial={reducedMotion ? false : { opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: EASE }}
       >
-        <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-zinc-500 mb-3">— Portfolio Game · Stage Select —</p>
-        <h1 className="font-display font-extrabold uppercase leading-[0.9] tracking-[-0.04em] text-[clamp(2.4rem,7vw,5.5rem)] text-zinc-950 dark:text-zinc-50">
+        <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] sm:tracking-[0.4em] text-zinc-500 mb-2 sm:mb-3">— Portfolio Game · Stage Select —</p>
+        <h1 className="font-display font-extrabold uppercase leading-[0.9] tracking-[-0.04em] text-[clamp(1.95rem,7vw,5.5rem)] text-zinc-950 dark:text-zinc-50">
           Choose your{' '}
           <motion.span
             className="font-serif-italic normal-case font-normal tracking-normal"
@@ -165,7 +165,7 @@ export function IntroScreen() {
       <main className="relative z-20 flex-1 w-full max-w-7xl mx-auto px-3 sm:px-8 pt-6 pb-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
         {/* Roster stage */}
         <div className="lg:col-span-8 relative">
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 h-[340px] sm:h-[480px] lg:h-[540px]">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 h-[265px] sm:h-[480px] lg:h-[540px]">
             {allCharacters.map((char, i) => {
               const isActive = i === activeIdx;
               const isLocked = lockedId === char.id;
@@ -214,7 +214,7 @@ export function IntroScreen() {
                     />
                     {/* Giant short label */}
                     <span
-                      className="absolute left-1/2 top-4 -translate-x-1/2 font-display font-extrabold leading-none text-[3.5rem] sm:text-[6rem] lg:text-[7.5rem] transition-all duration-500"
+                      className="absolute left-1/2 top-3 sm:top-4 -translate-x-1/2 font-display font-extrabold leading-none text-[2.4rem] sm:text-[6rem] lg:text-[7.5rem] transition-all duration-500"
                       style={{
                         color: 'transparent',
                         WebkitTextStroke: `1px ${isActive ? char.color + 'aa' : isDark ? 'rgba(255,255,255,0.1)' : 'rgba(9,9,11,0.1)'
@@ -248,7 +248,7 @@ export function IntroScreen() {
                   </AnimatePresence>
 
                   {/* Platform */}
-                  <div className="absolute left-1/2 bottom-14 sm:bottom-16 -translate-x-1/2 w-[85%] aspect-[4/1] z-0">
+                  <div className="absolute left-1/2 bottom-11 sm:bottom-16 -translate-x-1/2 w-[85%] aspect-[4/1] z-0">
                     <div
                       className="absolute inset-0 rounded-[50%] transition-all duration-500"
                       style={{
@@ -267,7 +267,7 @@ export function IntroScreen() {
                   {/* Character */}
                   {CHARACTER_VIDEOS[char.id] && isActive ? (
                     <motion.div
-                      className="absolute left-1/2 bottom-[4.4rem] sm:bottom-20 z-10 h-[76%] flex items-end justify-center origin-bottom pointer-events-none"
+                      className="absolute left-1/2 bottom-[3.4rem] sm:bottom-20 z-10 h-[66%] sm:h-[76%] max-w-[92%] sm:max-w-none flex items-end justify-center origin-bottom pointer-events-none"
                       style={{ x: '-50%' }}
                       animate={{
                         scale: isLocked ? 1.12 : 1.06,
@@ -284,7 +284,7 @@ export function IntroScreen() {
                         src={CHARACTER_VIDEOS[char.id]}
                         fallbackImage={char.image}
                         alt={char.name}
-                        className="h-full"
+                        className="h-full max-w-full"
                       />
                     </motion.div>
                   ) : (
@@ -292,7 +292,7 @@ export function IntroScreen() {
                       src={char.image}
                       alt={char.name}
                       draggable={false}
-                      className="absolute left-1/2 bottom-[4.4rem] sm:bottom-20 z-10 h-[76%] w-auto max-w-none origin-bottom"
+                      className="absolute left-1/2 bottom-[3.4rem] sm:bottom-20 z-10 h-[66%] sm:h-[76%] w-auto max-w-[92%] sm:max-w-none object-contain origin-bottom"
                       style={{ x: '-50%' }}
                       animate={{
                         scale: isLocked ? 1.12 : isActive ? 1.06 : 0.92,
