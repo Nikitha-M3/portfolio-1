@@ -13,6 +13,26 @@ interface CuteCharacterVideoProps {
 
 const DEFAULT_VIDEO = '/assets/characters/niki-cute-anim.webm';
 
+const lottieDataCache = new Map<string, Promise<Record<string, unknown>>>();
+
+function loadLottieJson(src: string): Promise<Record<string, unknown>> {
+  const cached = lottieDataCache.get(src);
+  if (cached) return cached;
+
+  const promise = fetch(src)
+    .then((res) => {
+      if (!res.ok) throw new Error(`Failed to load Lottie: ${res.status}`);
+      return res.json() as Promise<Record<string, unknown>>;
+    })
+    .catch((err) => {
+      lottieDataCache.delete(src);
+      throw err;
+    });
+
+  lottieDataCache.set(src, promise);
+  return promise;
+}
+
 const VERT_SRC = `
   attribute vec2 a_pos;
   varying vec2 v_uv;
@@ -102,29 +122,47 @@ export function CuteCharacterVideo({
     const container = lottieContainerRef.current;
     if (!container) return;
 
-    const anim = lottie.loadAnimation({
-      container,
-      renderer: 'svg',
-      loop: true,
-      autoplay: false,
-      path: src,
-      rendererSettings: {
-        preserveAspectRatio: 'xMidYMax slice',
-      },
-    });
-    lottieAnimRef.current = anim;
+    let cancelled = false;
+    let anim: AnimationItem | null = null;
 
     const onReady = () => {
+      if (cancelled) return;
       setLoadedSrc(src);
       if (playingRef.current) {
-        anim.play();
+        anim?.play();
       }
     };
-    anim.addEventListener('DOMLoaded', onReady);
+
+    loadLottieJson(src)
+      .then((data) => {
+        if (cancelled) return;
+        anim = lottie.loadAnimation({
+          container,
+          renderer: 'canvas',
+          loop: true,
+          autoplay: false,
+          animationData: data,
+          rendererSettings: {
+            preserveAspectRatio: 'xMidYMax slice',
+            clearCanvas: true,
+            progressiveLoad: true,
+            dpr: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1,
+          },
+        });
+        lottieAnimRef.current = anim;
+        anim.addEventListener('DOMLoaded', onReady);
+        if (anim.isLoaded) {
+          onReady();
+        }
+      })
+      .catch(() => {});
 
     return () => {
-      anim.removeEventListener('DOMLoaded', onReady);
-      anim.destroy();
+      cancelled = true;
+      if (anim) {
+        anim.removeEventListener('DOMLoaded', onReady);
+        anim.destroy();
+      }
       lottieAnimRef.current = null;
     };
   }, [isLottie, reducedMotion, src]);
@@ -292,7 +330,7 @@ export function CuteCharacterVideo({
 
   if (isLottie) {
     return (
-      <div className={`relative flex items-end justify-center w-full ${className}`} style={style}>
+      <div className={`relative flex items-end justify-center w-full overflow-hidden ${className}`} style={style}>
         {fallbackImage && !hasFrame && (
           <img
             src={fallbackImage}
@@ -305,7 +343,7 @@ export function CuteCharacterVideo({
           ref={lottieContainerRef}
           aria-label={alt}
           role="img"
-          className={`h-full w-full pointer-events-none select-none transition-opacity duration-200 [&>svg]:h-full [&>svg]:w-full ${
+          className={`h-full w-full pointer-events-none select-none transition-opacity duration-200 [&>canvas]:h-full [&>canvas]:w-full [&>svg]:h-full [&>svg]:w-full ${
             hasFrame ? 'opacity-100' : 'opacity-0 absolute inset-0 m-auto'
           }`}
         />

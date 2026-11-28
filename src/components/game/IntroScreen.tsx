@@ -267,12 +267,12 @@ export function IntroScreen() {
                   {/* Character */}
                   {CHARACTER_VIDEOS[char.id] && isActive ? (
                     <motion.div
-                      className="absolute left-1/2 bottom-[3.4rem] sm:bottom-20 z-10 h-[66%] sm:h-[76%] w-[92%] sm:w-[95%] flex items-end justify-center origin-bottom pointer-events-none"
+                      className="absolute left-1/2 bottom-[3.4rem] sm:bottom-20 z-10 h-[58%] sm:h-[70%] w-[92%] sm:w-[95%] flex items-end justify-center origin-bottom pointer-events-none overflow-hidden"
                       style={{ x: '-50%' }}
                       animate={{
-                        scale: isLocked ? 1.12 : 1.06,
+                        scale: isLocked ? 1.06 : 1.02,
                         filter: `drop-shadow(0 0 28px ${char.color}88)`,
-                        y: !reducedMotion ? [0, -8, 0] : 0,
+                        y: !reducedMotion ? [0, -6, 0] : 0,
                       }}
                       transition={{
                         scale: { type: 'spring', stiffness: 260, damping: 20 },
