@@ -11,7 +11,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [transitionTarget, setTransitionTarget] = useState<WorldId | null>(null);
   const [currentSection, setCurrentSection] = useState('hero');
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    const saved = window.localStorage.getItem('niki-sound');
+    return saved === null ? true : saved === 'true';
+  });
+  const [bgmEnabled, setBgmEnabled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    const saved = window.localStorage.getItem('niki-bgm');
+    return saved === null ? true : saved === 'true';
+  });
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     if (typeof window === 'undefined') return 'dark';
     const saved = window.localStorage.getItem('niki-theme');
@@ -24,7 +33,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [visitedWorlds, setVisitedWorlds] = useState<WorldId[]>([]);
 
   const audioMode = gameState === 'playing' && selectedWorld ? selectedWorld : 'intro';
-  const { playSfx } = useAudio(soundEnabled, audioMode);
+  const { playSfx, unlockAudio } = useAudio(soundEnabled, bgmEnabled, audioMode);
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -44,11 +53,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (found) {
           setRecentAchievement(found);
           setXp((curr) => curr + found.xp);
+          playSfx('unlock');
         }
         return [...prev, id];
       });
     },
-    []
+    [playSfx]
   );
 
   const dismissAchievement = useCallback(() => {
@@ -64,7 +74,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const selectWorld = useCallback(
     (world: WorldId) => {
       if (world === selectedWorld && gameState === 'playing') return;
-      playSfx('select');
+      unlockAudio();
+      playSfx('transition');
       setTransitionTarget(world);
       setIsTransitioning(true);
 
@@ -90,7 +101,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }, 180);
       }, 180);
     },
-    [selectedWorld, gameState, playSfx, unlockAchievement]
+    [selectedWorld, gameState, playSfx, unlockAudio, unlockAchievement]
   );
 
   useEffect(() => {
@@ -106,9 +117,24 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, [playSfx]);
 
+  useEffect(() => {
+    window.localStorage.setItem('niki-sound', String(soundEnabled));
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    window.localStorage.setItem('niki-bgm', String(bgmEnabled));
+  }, [bgmEnabled]);
+
   const toggleSound = useCallback(() => {
+    unlockAudio();
     setSoundEnabled((prev) => !prev);
-  }, []);
+  }, [unlockAudio]);
+
+  const toggleBgm = useCallback(() => {
+    unlockAudio();
+    playSfx('select');
+    setBgmEnabled((prev) => !prev);
+  }, [unlockAudio, playSfx]);
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -125,7 +151,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const goHome = useCallback(() => {
-    playSfx('select');
+    unlockAudio();
+    playSfx('transition');
     setIsTransitioning(true);
     setTransitionTarget(null);
     window.setTimeout(() => {
@@ -160,6 +187,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         allCharacters: characters,
         soundEnabled,
         toggleSound,
+        bgmEnabled,
+        toggleBgm,
         theme,
         toggleTheme,
         playSfx,

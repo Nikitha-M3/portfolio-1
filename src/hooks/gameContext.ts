@@ -17,6 +17,8 @@ export interface GameContextType {
   allCharacters: Character[];
   soundEnabled: boolean;
   toggleSound: () => void;
+  bgmEnabled: boolean;
+  toggleBgm: () => void;
   theme: 'dark' | 'light';
   toggleTheme: () => void;
   playSfx: (sfx: SfxType) => void;

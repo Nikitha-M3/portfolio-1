@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Moon, Play, Sun, Volume2, VolumeX } from 'lucide-react';
 import { useGame } from '../../hooks/useGame';
@@ -35,6 +35,7 @@ export function IntroScreen() {
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [lockedId, setLockedId] = useState<WorldId | null>(null);
+  const touchStartX = useRef<number | null>(null);
 
   const active = allCharacters[activeIdx];
   const data = worldDataMap[active.id];
@@ -162,206 +163,229 @@ export function IntroScreen() {
       </motion.div>
 
       {/* Main */}
-      <main className="relative z-20 flex-1 w-full max-w-7xl mx-auto px-3 sm:px-8 pt-6 pb-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-        {/* Roster stage */}
-        <div className="lg:col-span-8 relative">
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 h-[265px] sm:h-[480px] lg:h-[540px]">
-            {allCharacters.map((char, i) => {
-              const isActive = i === activeIdx;
-              const isLocked = lockedId === char.id;
-              const dimmed = lockedId ? !isLocked : !isActive;
+      <main className="relative z-20 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+        {/* Single-Card Game Stage */}
+        <div className="lg:col-span-7 relative flex flex-col items-center">
+          {/* Manual role selector tabs */}
+          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/[0.08] backdrop-blur-md mb-4">
+            {allCharacters.map((c, i) => {
+              const isSelected = i === activeIdx;
               return (
-                <motion.button
-                  key={char.id}
+                <button
+                  key={c.id}
                   type="button"
-                  aria-label={`Select ${char.name}`}
-                  aria-pressed={isActive}
-                  onMouseEnter={() => focus(i)}
-                  onFocus={() => focus(i)}
-                  onClick={() => (isActive ? start(char.id) : focus(i))}
-                  className="relative h-full cursor-pointer focus:outline-none group"
-                  initial={reducedMotion ? false : { opacity: 0, y: 60 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.15 + i * 0.12, duration: 0.7, ease: EASE }}
+                  onClick={() => focus(i)}
+                  className={`relative px-3.5 sm:px-4 py-1.5 rounded-full font-mono text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
+                    isSelected ? 'text-[#07070a]' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                  }`}
                 >
-                  {/* Slot panel */}
-                  <div
-                    className="absolute inset-x-0 top-6 bottom-0 rounded-[24px] sm:rounded-[32px] border overflow-hidden transition-all duration-500"
-                    style={{
-                      borderColor: isActive
-                        ? `${char.color}aa`
-                        : isDark
-                          ? 'rgba(255,255,255,0.07)'
-                          : 'rgba(9,9,11,0.08)',
-                      background: isActive
-                        ? `linear-gradient(180deg, ${char.color}30 0%, ${char.color}08 55%, ${isDark ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.72)'} 100%)`
-                        : isDark
-                          ? 'linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01))'
-                          : 'linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.55))',
-                      boxShadow: isActive
-                        ? `0 0 0 1px ${char.color}40, 0 30px 80px -30px ${char.color}`
-                        : isDark
-                          ? 'none'
-                          : '0 12px 30px -18px rgba(15,23,42,0.12)',
-                    }}
-                  >
-                    {/* Scanlines */}
-                    <div
-                      className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08]"
-                      style={{
-                        backgroundImage: `repeating-linear-gradient(0deg, ${isDark ? '#fff' : '#000'} 0 1px, transparent 1px 4px)`,
-                      }}
+                  {isSelected && (
+                    <motion.span
+                      layoutId="intro-role-tab"
+                      className="absolute inset-0 rounded-full"
+                      style={{ backgroundColor: c.color }}
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     />
-                    {/* Giant short label */}
-                    <span
-                      className="absolute left-1/2 top-3 sm:top-4 -translate-x-1/2 font-display font-extrabold leading-none text-[2.4rem] sm:text-[6rem] lg:text-[7.5rem] transition-all duration-500"
-                      style={{
-                        color: 'transparent',
-                        WebkitTextStroke: `1px ${isActive ? char.color + 'aa' : isDark ? 'rgba(255,255,255,0.1)' : 'rgba(9,9,11,0.1)'
-                          }`,
-                      }}
-                    >
-                      {SHORT[char.id]}
-                    </span>
-                  </div>
+                  )}
+                  <span className="relative flex items-center gap-1.5">
+                    <RoleIcon worldId={c.id} size={12} />
+                    <span>{SHORT[c.id]}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-                  {/* P1 cursor */}
-                  <AnimatePresence>
-                    {isActive && (
+          <div
+            className="relative w-full max-w-[380px] sm:max-w-[440px] flex items-center justify-center gap-3"
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null) return;
+              const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+              const dx = endX - touchStartX.current;
+              touchStartX.current = null;
+              if (Math.abs(dx) > 40) {
+                focus(dx < 0 ? activeIdx + 1 : activeIdx - 1);
+              }
+            }}
+          >
+            {/* Desktop side prev arrow */}
+            <button
+              type="button"
+              onClick={() => focus(activeIdx - 1)}
+              className="hidden sm:grid w-11 h-11 shrink-0 rounded-full place-items-center bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/[0.08] text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:border-black/20 dark:hover:border-white/20 transition-colors cursor-pointer"
+              aria-label="Previous character"
+            >
+              <ChevronLeft size={20} />
+            </button>
+
+            {/* Single Featured Character Card */}
+            <div className="relative w-full h-[360px] sm:h-[470px] lg:h-[510px]">
+              <AnimatePresence mode="wait">
+                {(() => {
+                  const char = active;
+                  const isLocked = lockedId === char.id;
+                  return (
+                    <motion.button
+                      key={char.id}
+                      type="button"
+                      aria-label={`Enter ${char.name} world`}
+                      onClick={() => start(char.id)}
+                      className="relative w-full h-full cursor-pointer focus:outline-none group text-left"
+                      initial={reducedMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={reducedMotion ? undefined : { opacity: 0, scale: 0.96, y: -12 }}
+                      transition={{ duration: 0.3, ease: EASE }}
+                    >
+                      {/* Background watermark */}
+                      <span
+                        className="absolute left-1/2 top-4 -translate-x-1/2 font-display font-extrabold leading-none text-[5.5rem] sm:text-[7rem] lg:text-[7.5rem] transition-all duration-500 select-none pointer-events-none"
+                        style={{
+                          color: 'transparent',
+                          WebkitTextStroke: `1px ${char.color}55`,
+                        }}
+                      >
+                        {SHORT[char.id]}
+                      </span>
+
+                      {/* P1 cursor */}
                       <motion.div
-                        key="p1"
                         className="absolute -top-1 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center"
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: [0, -6, 0] }}
-                        exit={{ opacity: 0 }}
                         transition={{ y: { repeat: Infinity, duration: 1.2 }, opacity: { duration: 0.2 } }}
                       >
                         <span
-                          className="px-2 py-0.5 rounded-md font-mono text-[10px] sm:text-xs font-bold text-[#07070a]"
+                          className="px-2.5 py-0.5 rounded-md font-mono text-[10px] sm:text-xs font-bold text-[#07070a]"
                           style={{ backgroundColor: char.color }}
                         >
                           {isLocked ? 'READY!' : 'P1'}
                         </span>
                         <span className="w-0 h-0 border-x-[6px] border-x-transparent border-t-[7px]" style={{ borderTopColor: char.color }} />
                       </motion.div>
-                    )}
-                  </AnimatePresence>
 
-                  {/* Platform */}
-                  <div className="absolute left-1/2 bottom-11 sm:bottom-16 -translate-x-1/2 w-[85%] aspect-[4/1] z-0">
-                    <div
-                      className="absolute inset-0 rounded-[50%] transition-all duration-500"
-                      style={{
-                        background: `radial-gradient(closest-side, ${char.color}${isActive ? '90' : '30'}, transparent)`,
-                        filter: 'blur(6px)',
-                      }}
-                    />
-                    <div
-                      className={`absolute inset-[12%] rounded-[50%] border-2 transition-all duration-500 ${isActive ? 'animate-pulse' : ''}`}
-                      style={{
-                        borderColor: isActive ? char.color : isDark ? 'rgba(255,255,255,0.12)' : 'rgba(9,9,11,0.14)',
-                      }}
-                    />
-                  </div>
+                      {/* Platform */}
+                      <div className="absolute left-1/2 bottom-14 sm:bottom-16 -translate-x-1/2 w-[82%] aspect-[4/1] z-0">
+                        <div
+                          className="absolute inset-0 rounded-[50%] transition-all duration-500"
+                          style={{
+                            background: `radial-gradient(closest-side, ${char.color}90, transparent)`,
+                            filter: 'blur(6px)',
+                          }}
+                        />
+                        <div
+                          className="absolute inset-[12%] rounded-[50%] border-2 animate-pulse"
+                          style={{ borderColor: char.color }}
+                        />
+                      </div>
 
-                  {/* Character */}
-                  {CHARACTER_VIDEOS[char.id] && isActive ? (
-                    <motion.div
-                      className="absolute left-1/2 bottom-[3.4rem] sm:bottom-20 z-10 h-[58%] sm:h-[70%] w-[92%] sm:w-[95%] flex items-end justify-center origin-bottom pointer-events-none overflow-hidden"
-                      style={{ x: '-50%' }}
-                      animate={{
-                        scale: isLocked ? 1.06 : 1.02,
-                        filter: `drop-shadow(0 0 28px ${char.color}88)`,
-                        y: !reducedMotion ? [0, -6, 0] : 0,
-                      }}
-                      transition={{
-                        scale: { type: 'spring', stiffness: 260, damping: 20 },
-                        filter: { duration: 0.4 },
-                        y: { repeat: Infinity, duration: 2.4, ease: 'easeInOut' },
-                      }}
-                    >
-                      <CuteCharacterVideo
-                        src={CHARACTER_VIDEOS[char.id]}
-                        fallbackImage={char.image}
-                        alt={char.name}
-                        className="h-full max-w-full"
-                      />
-                    </motion.div>
-                  ) : (
-                    <motion.img
-                      src={char.image}
-                      alt={char.name}
-                      draggable={false}
-                      className="absolute left-1/2 bottom-[3.4rem] sm:bottom-20 z-10 h-[66%] sm:h-[76%] w-auto max-w-[92%] sm:max-w-none object-contain origin-bottom"
-                      style={{ x: '-50%' }}
-                      animate={{
-                        scale: isLocked ? 1.12 : isActive ? 1.06 : 0.92,
-                        filter: dimmed
-                          ? isDark
-                            ? 'grayscale(0.85) brightness(0.45)'
-                            : 'grayscale(0.75) opacity(0.55)'
-                          : `grayscale(0) brightness(1) drop-shadow(0 0 28px ${char.color}88)`,
-                        y: isActive && !reducedMotion ? [0, -8, 0] : 0,
-                      }}
-                      transition={{
-                        scale: { type: 'spring', stiffness: 260, damping: 20 },
-                        filter: { duration: 0.4 },
-                        y: isActive ? { repeat: Infinity, duration: 2.4, ease: 'easeInOut' } : { duration: 0.3 },
-                      }}
-                    />
-                  )}
+                      {/* Character */}
+                      {CHARACTER_VIDEOS[char.id] ? (
+                        <motion.div
+                          className="absolute left-1/2 bottom-[4.4rem] sm:bottom-20 z-10 h-[64%] sm:h-[70%] w-[92%] sm:w-[95%] flex items-end justify-center origin-bottom pointer-events-none overflow-hidden"
+                          style={{ x: '-50%' }}
+                          animate={{
+                            scale: isLocked ? 1.06 : 1.02,
+                            filter: `drop-shadow(0 0 28px ${char.color}88)`,
+                            y: !reducedMotion ? [0, -6, 0] : 0,
+                          }}
+                          transition={{
+                            scale: { type: 'spring', stiffness: 260, damping: 20 },
+                            filter: { duration: 0.4 },
+                            y: { repeat: Infinity, duration: 2.4, ease: 'easeInOut' },
+                          }}
+                        >
+                          <CuteCharacterVideo
+                            src={CHARACTER_VIDEOS[char.id]}
+                            fallbackImage={char.image}
+                            alt={char.name}
+                            className="h-full max-w-full"
+                          />
+                        </motion.div>
+                      ) : (
+                        <motion.img
+                          src={char.image}
+                          alt={char.name}
+                          draggable={false}
+                          className="absolute left-1/2 bottom-[4.4rem] sm:bottom-20 z-10 h-[66%] sm:h-[72%] w-auto max-w-[90%] object-contain origin-bottom"
+                          style={{ x: '-50%' }}
+                          animate={{
+                            scale: isLocked ? 1.08 : 1.03,
+                            filter: `drop-shadow(0 0 28px ${char.color}88)`,
+                            y: !reducedMotion ? [0, -6, 0] : 0,
+                          }}
+                          transition={{
+                            scale: { type: 'spring', stiffness: 260, damping: 20 },
+                            filter: { duration: 0.4 },
+                            y: { repeat: Infinity, duration: 2.4, ease: 'easeInOut' },
+                          }}
+                        />
+                      )}
 
-                  {/* Name plate */}
-                  <div className="absolute inset-x-2 sm:inset-x-3 bottom-2 sm:bottom-3 z-20">
-                    <div
-                      className="flex items-center justify-between gap-1 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl border backdrop-blur-md transition-colors duration-500"
-                      style={{
-                        backgroundColor: isActive
-                          ? char.color
-                          : isDark
-                            ? 'rgba(10,10,14,0.7)'
-                            : 'rgba(255,255,255,0.85)',
-                        borderColor: isActive
-                          ? char.color
-                          : isDark
-                            ? 'rgba(255,255,255,0.08)'
-                            : 'rgba(9,9,11,0.08)',
-                        color: isActive ? '#07070a' : isDark ? '#d4d4d8' : '#27272a',
-                      }}
-                    >
-                      <span className="font-display font-bold text-xs sm:text-base truncate">{char.name}</span>
-                      <span className="hidden sm:inline font-mono text-[10px] opacity-70">0{i + 1}</span>
-                    </div>
-                  </div>
-                </motion.button>
-              );
-            })}
+                      {/* Name plate */}
+                      <div className="absolute inset-x-3 bottom-3 z-20">
+                        <div
+                          className="flex items-center justify-between gap-2 px-4 py-2.5 sm:py-3 rounded-2xl border backdrop-blur-md transition-colors duration-500"
+                          style={{
+                            backgroundColor: char.color,
+                            borderColor: char.color,
+                            color: '#07070a',
+                          }}
+                        >
+                          <span className="font-display font-bold text-sm sm:text-base truncate">{char.name}</span>
+                          <span className="font-mono text-[10px] sm:text-xs font-semibold opacity-80 shrink-0">
+                            0{activeIdx + 1} / 0{allCharacters.length}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.button>
+                  );
+                })()}
+              </AnimatePresence>
+            </div>
+
+            {/* Desktop side next arrow */}
+            <button
+              type="button"
+              onClick={() => focus(activeIdx + 1)}
+              className="hidden sm:grid w-11 h-11 shrink-0 rounded-full place-items-center bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/[0.08] text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:border-black/20 dark:hover:border-white/20 transition-colors cursor-pointer"
+              aria-label="Next character"
+            >
+              <ChevronRight size={20} />
+            </button>
           </div>
 
-          {/* Arrows */}
+          {/* Mobile + Dot manual navigation */}
           <div className="flex items-center justify-center gap-3 mt-4">
             <button
+              type="button"
               onClick={() => focus(activeIdx - 1)}
-              className="w-10 h-10 rounded-full grid place-items-center bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/[0.08] text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:border-black/20 dark:hover:border-white/20 cursor-pointer"
+              className="sm:hidden w-10 h-10 rounded-full grid place-items-center bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/[0.08] text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white cursor-pointer"
               aria-label="Previous character"
             >
               <ChevronLeft size={18} />
             </button>
             <div className="flex gap-1.5">
               {allCharacters.map((c, i) => (
-                <span
+                <button
                   key={c.id}
-                  className="h-1.5 rounded-full transition-all duration-300"
+                  type="button"
+                  onClick={() => focus(i)}
+                  aria-label={`Show ${c.name}`}
+                  className="h-2 rounded-full transition-all duration-300 cursor-pointer"
                   style={{
-                    width: i === activeIdx ? 28 : 8,
-                    backgroundColor: i === activeIdx ? c.color : isDark ? 'rgba(255,255,255,0.15)' : 'rgba(9,9,11,0.15)',
+                    width: i === activeIdx ? 32 : 10,
+                    backgroundColor: i === activeIdx ? c.color : isDark ? 'rgba(255,255,255,0.18)' : 'rgba(9,9,11,0.18)',
                   }}
                 />
               ))}
             </div>
             <button
+              type="button"
               onClick={() => focus(activeIdx + 1)}
-              className="w-10 h-10 rounded-full grid place-items-center bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/[0.08] text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:border-black/20 dark:hover:border-white/20 cursor-pointer"
+              className="sm:hidden w-10 h-10 rounded-full grid place-items-center bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/[0.08] text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white cursor-pointer"
               aria-label="Next character"
             >
               <ChevronRight size={18} />
@@ -370,7 +394,7 @@ export function IntroScreen() {
         </div>
 
         {/* Stats panel */}
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-5">
           <AnimatePresence mode="wait">
             <motion.div
               key={active.id}
@@ -464,7 +488,7 @@ export function IntroScreen() {
         </div>
       </main>
 
-      <footer className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 pb-20 sm:pb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs text-zinc-500">
+      <footer className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 pb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs text-zinc-500">
         <span>QA Engineering · Full-Stack Laravel · Data Science</span>
         <span className="font-mono animate-pulse">Insert coin to continue ▮</span>
       </footer>

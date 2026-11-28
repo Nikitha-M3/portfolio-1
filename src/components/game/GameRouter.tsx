@@ -3,7 +3,6 @@ import { useGame } from '../../hooks/useGame';
 import { IntroScreen } from './IntroScreen';
 import { WorldView } from '../worlds/WorldView';
 import { WorldTransition } from '../transitions/WorldTransition';
-import { CuteCompanion } from '../common/CuteCompanion';
 
 export function GameRouter() {
   const { gameState, selectedWorld } = useGame();
@@ -36,7 +35,6 @@ export function GameRouter() {
       </AnimatePresence>
 
       <WorldTransition />
-      <CuteCompanion />
     </>
   );
 }
