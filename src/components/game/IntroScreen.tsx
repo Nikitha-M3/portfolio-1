@@ -25,7 +25,7 @@ const CLASS_NAME: Record<WorldId, string> = {
 };
 
 const CHARACTER_VIDEOS: Partial<Record<WorldId, string>> = {
-  'software-tester': '/assets/characters/niki-cute-anim.webm',
+  'software-tester': '/assets/characters/qa-cute-anim.json',
   'laravel-developer': '/assets/characters/laravel-cute-anim.webm',
 };
 
@@ -267,7 +267,7 @@ export function IntroScreen() {
                   {/* Character */}
                   {CHARACTER_VIDEOS[char.id] && isActive ? (
                     <motion.div
-                      className="absolute left-1/2 bottom-[3.4rem] sm:bottom-20 z-10 h-[66%] sm:h-[76%] max-w-[92%] sm:max-w-none flex items-end justify-center origin-bottom pointer-events-none"
+                      className="absolute left-1/2 bottom-[3.4rem] sm:bottom-20 z-10 h-[66%] sm:h-[76%] w-[92%] sm:w-[95%] flex items-end justify-center origin-bottom pointer-events-none"
                       style={{ x: '-50%' }}
                       animate={{
                         scale: isLocked ? 1.12 : 1.06,
@@ -378,7 +378,7 @@ export function IntroScreen() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.35, ease: EASE }}
-              className="rounded-[28px] surface-card p-6 sm:p-7"
+              className="rounded-[24px] sm:rounded-[28px] surface-card p-5 sm:p-7"
               style={{ ['--spot-color' as string]: color, borderColor: `${color}40` }}
             >
               <div className="flex items-center justify-between mb-5">
@@ -464,7 +464,7 @@ export function IntroScreen() {
         </div>
       </main>
 
-      <footer className="relative z-20 w-full max-w-7xl mx-auto px-5 sm:px-8 pb-5 flex flex-wrap items-center justify-between gap-4 text-xs text-zinc-500">
+      <footer className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 pb-20 sm:pb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs text-zinc-500">
         <span>QA Engineering · Full-Stack Laravel · Data Science</span>
         <span className="font-mono animate-pulse">Insert coin to continue ▮</span>
       </footer>

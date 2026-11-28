@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import lottie, { type AnimationItem } from 'lottie-web';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 interface CuteCharacterVideoProps {
@@ -87,9 +88,56 @@ export function CuteCharacterVideo({
   const reducedMotion = useReducedMotion();
   const videoRef = useRef<VideoWithRVFC | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const lottieContainerRef = useRef<HTMLDivElement | null>(null);
+  const lottieAnimRef = useRef<AnimationItem | null>(null);
+  const playingRef = useRef(playing);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const hasFrame = loadedSrc === src;
-  const isNativeAlpha = src.toLowerCase().endsWith('.webm');
+  const lowerSrc = src.toLowerCase();
+  const isNativeAlpha = lowerSrc.endsWith('.webm');
+  const isLottie = lowerSrc.endsWith('.json');
+
+  useEffect(() => {
+    if (reducedMotion || !isLottie) return;
+    const container = lottieContainerRef.current;
+    if (!container) return;
+
+    const anim = lottie.loadAnimation({
+      container,
+      renderer: 'svg',
+      loop: true,
+      autoplay: false,
+      path: src,
+      rendererSettings: {
+        preserveAspectRatio: 'xMidYMax slice',
+      },
+    });
+    lottieAnimRef.current = anim;
+
+    const onReady = () => {
+      setLoadedSrc(src);
+      if (playingRef.current) {
+        anim.play();
+      }
+    };
+    anim.addEventListener('DOMLoaded', onReady);
+
+    return () => {
+      anim.removeEventListener('DOMLoaded', onReady);
+      anim.destroy();
+      lottieAnimRef.current = null;
+    };
+  }, [isLottie, reducedMotion, src]);
+
+  useEffect(() => {
+    playingRef.current = playing;
+    if (!isLottie || !lottieAnimRef.current) return;
+    if (playing) {
+      lottieAnimRef.current.play();
+    } else {
+      lottieAnimRef.current.pause();
+    }
+  }, [isLottie, playing]);
 
   useEffect(() => {
     if (reducedMotion || !isNativeAlpha) return;
@@ -104,7 +152,7 @@ export function CuteCharacterVideo({
   }, [isNativeAlpha, playing, reducedMotion, src]);
 
   useEffect(() => {
-    if (reducedMotion || isNativeAlpha) return;
+    if (reducedMotion || isNativeAlpha || isLottie) return;
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -228,7 +276,7 @@ export function CuteCharacterVideo({
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [isNativeAlpha, playing, reducedMotion, src]);
+  }, [isLottie, isNativeAlpha, playing, reducedMotion, src]);
 
   if (reducedMotion && fallbackImage) {
     return (
@@ -239,6 +287,29 @@ export function CuteCharacterVideo({
         className={className}
         style={style}
       />
+    );
+  }
+
+  if (isLottie) {
+    return (
+      <div className={`relative flex items-end justify-center w-full ${className}`} style={style}>
+        {fallbackImage && !hasFrame && (
+          <img
+            src={fallbackImage}
+            alt={alt}
+            draggable={false}
+            className="h-full w-auto object-contain pointer-events-none select-none"
+          />
+        )}
+        <div
+          ref={lottieContainerRef}
+          aria-label={alt}
+          role="img"
+          className={`h-full w-full pointer-events-none select-none transition-opacity duration-200 [&>svg]:h-full [&>svg]:w-full ${
+            hasFrame ? 'opacity-100' : 'opacity-0 absolute inset-0 m-auto'
+          }`}
+        />
+      </div>
     );
   }
 

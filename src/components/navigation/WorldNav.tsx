@@ -33,7 +33,7 @@ export function WorldNav({ showMobileNav, onCloseMobileNav }: WorldNavProps) {
             onClick={onCloseMobileNav}
           />
           <motion.div
-            className="absolute top-20 left-3 right-3 sm:left-6 sm:right-6 rounded-3xl border border-black/[0.08] dark:border-white/[0.08] bg-white/95 dark:bg-[#0c0c11]/95 backdrop-blur-2xl px-4 py-4 shadow-2xl"
+            className="absolute top-20 left-3 right-3 sm:left-6 sm:right-6 max-h-[calc(100svh-6rem)] overflow-y-auto rounded-3xl border border-black/[0.08] dark:border-white/[0.08] bg-white/95 dark:bg-[#0c0c11]/95 backdrop-blur-2xl px-4 py-4 shadow-2xl"
             initial={{ y: -12, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -12, opacity: 0 }}

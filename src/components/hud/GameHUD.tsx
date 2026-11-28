@@ -51,19 +51,19 @@ export function GameHUD() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="max-w-7xl mx-auto h-14 pl-2 pr-2 flex items-center justify-between gap-3 rounded-full border border-black/[0.08] dark:border-white/[0.08] bg-white/80 dark:bg-[#0b0b10]/70 backdrop-blur-2xl shadow-[0_20px_50px_-20px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)]">
+        <div className="max-w-7xl mx-auto h-13 sm:h-14 pl-1.5 pr-1.5 sm:pl-2 sm:pr-2 flex items-center justify-between gap-1.5 sm:gap-3 rounded-full border border-black/[0.08] dark:border-white/[0.08] bg-white/80 dark:bg-[#0b0b10]/70 backdrop-blur-2xl shadow-[0_20px_50px_-20px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)]">
           {/* Left */}
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               onClick={goHome}
-              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-full text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white bg-black/[0.04] dark:bg-white/[0.04] hover:bg-black/[0.08] dark:hover:bg-white/[0.08] transition-colors shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:h-10 sm:px-3 rounded-full text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white bg-black/[0.04] dark:bg-white/[0.04] hover:bg-black/[0.08] dark:hover:bg-white/[0.08] transition-colors shrink-0 cursor-pointer"
               aria-label="Back to Overview"
             >
               <ArrowLeft size={14} />
               <span className="hidden sm:inline">Hub</span>
             </button>
 
-            <div className="flex items-center gap-0.5 p-1 rounded-full bg-black/[0.04] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
+            <div className="flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-black/[0.04] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
               {allCharacters.map((c) => {
                 const active = c.id === selectedWorld;
                 const shortName =
@@ -72,7 +72,7 @@ export function GameHUD() {
                   <button
                     key={c.id}
                     onClick={() => selectWorld(c.id)}
-                    className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer"
+                    className="relative flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer"
                     style={{ color: active ? '#07070a' : undefined }}
                   >
                     {active && (
@@ -125,10 +125,10 @@ export function GameHUD() {
           </nav>
 
           {/* Right */}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
             <button
               onClick={toggleTheme}
-              className="w-10 h-10 grid place-items-center rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="w-9 h-9 sm:w-10 sm:h-10 grid place-items-center rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDark ? 'Light Mode' : 'Dark Mode'}
             >
@@ -136,7 +136,7 @@ export function GameHUD() {
             </button>
             <button
               onClick={toggleSound}
-              className="w-10 h-10 grid place-items-center rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="w-9 h-9 sm:w-10 sm:h-10 grid place-items-center rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
               aria-label={soundEnabled ? 'Mute UI audio' : 'Enable UI audio'}
               title={soundEnabled ? 'Audio On' : 'Audio Muted'}
             >

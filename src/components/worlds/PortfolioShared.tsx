@@ -77,7 +77,7 @@ export function AboutSection({
       id="about"
       onViewportEnter={onEnter}
       viewport={{ amount: 0.25 }}
-      className="py-20 px-5 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
+      className="py-14 sm:py-20 px-4 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
     >
       <SectionHeader eyebrow="Profile" title="About" accent={accent} />
 
@@ -128,7 +128,7 @@ export function ExperienceSection({
       id="experience"
       onViewportEnter={onEnter}
       viewport={{ amount: 0.2 }}
-      className="py-20 px-5 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
+      className="py-14 sm:py-20 px-4 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
     >
       <SectionHeader eyebrow="Career" title="Experience" accent={accent} />
 
@@ -209,7 +209,7 @@ export function CredentialsSection({
         id="education"
         onViewportEnter={onEnterEducation}
         viewport={{ amount: 0.25 }}
-        className="py-20 px-5 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
+        className="py-14 sm:py-20 px-4 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
       >
         <SectionHeader eyebrow="Academic" title="Education" accent={accent} />
 
@@ -239,7 +239,7 @@ export function CredentialsSection({
         id="certifications"
         onViewportEnter={onEnterCertifications}
         viewport={{ amount: 0.25 }}
-        className="py-20 px-5 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
+        className="py-14 sm:py-20 px-4 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
       >
         <SectionHeader
           eyebrow="Verified"
@@ -319,7 +319,7 @@ export function ContactSection({
       id="contact"
       onViewportEnter={onEnter}
       viewport={{ amount: 0.25 }}
-      className="py-20 px-5 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
+      className="py-14 sm:py-20 px-4 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-5">
@@ -327,7 +327,7 @@ export function ContactSection({
             <span className="h-px w-10" style={{ backgroundColor: accent }} />
             Contact
           </p>
-          <h2 className="font-display text-5xl sm:text-7xl font-bold tracking-[-0.045em] text-zinc-950 dark:text-zinc-50 leading-[0.92] mb-5">
+          <h2 className="font-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-[-0.045em] text-zinc-950 dark:text-zinc-50 leading-[0.92] mb-5">
             Let&apos;s build something{' '}
             <span className="font-serif-italic font-normal" style={{ color: accent }}>
               remarkable.
@@ -341,7 +341,7 @@ export function ContactSection({
             <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl surface-card">
               <a
                 href={`mailto:${contactEmail}`}
-                className="flex items-center gap-2.5 text-sm font-mono text-zinc-800 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white truncate"
+                className="flex items-center gap-2.5 min-w-0 text-sm font-mono text-zinc-800 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white truncate"
               >
                 <Mail size={15} style={{ color: accent }} />
                 <span className="truncate">{contactEmail}</span>

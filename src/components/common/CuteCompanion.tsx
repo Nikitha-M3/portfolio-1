@@ -29,7 +29,9 @@ export function CuteCompanion() {
   const videoSrc =
     selectedWorld === 'laravel-developer'
       ? '/assets/characters/laravel-cute-anim.webm'
-      : '/assets/characters/niki-cute-anim.webm';
+      : isQA
+        ? '/assets/characters/qa-cute-anim.json'
+        : '/assets/characters/niki-cute-anim.webm';
   const fallbackImg = isQA ? '/assets/characters/software-tester.png' : '/assets/characters/laravel-developer.png';
 
   useEffect(() => {
@@ -47,7 +49,7 @@ export function CuteCompanion() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 pointer-events-none select-none">
+    <div className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-40 pointer-events-none select-none pb-[env(safe-area-inset-bottom)]">
       <AnimatePresence mode="wait">
         {minimized ? (
           <motion.button
@@ -79,7 +81,7 @@ export function CuteCompanion() {
             className="relative flex flex-col items-end"
           >
             {/* Cute speech bubble */}
-            <div className="pointer-events-auto relative mb-1 mr-2 flex items-center gap-1.5 rounded-2xl rounded-br-sm border border-black/10 dark:border-white/15 bg-white/90 dark:bg-[#14141d]/90 backdrop-blur-xl px-3 py-1.5 shadow-lg">
+            <div className="pointer-events-auto relative mb-1 mr-1 sm:mr-2 flex items-center gap-1.5 rounded-2xl rounded-br-sm border border-black/10 dark:border-white/15 bg-white/90 dark:bg-[#14141d]/90 backdrop-blur-xl px-2.5 sm:px-3 py-1 sm:py-1.5 shadow-lg">
               <AnimatePresence mode="wait">
                 <motion.span
                   key={lineIdx}
@@ -87,7 +89,7 @@ export function CuteCompanion() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.2 }}
-                  className="text-[11px] sm:text-xs font-medium text-zinc-800 dark:text-zinc-100 whitespace-nowrap"
+                  className="text-[10px] sm:text-xs font-medium text-zinc-800 dark:text-zinc-100 whitespace-nowrap max-w-[155px] sm:max-w-none truncate"
                 >
                   {CUTE_LINES[lineIdx]}
                 </motion.span>
@@ -108,7 +110,7 @@ export function CuteCompanion() {
               onClick={handleTap}
               whileHover={reducedMotion ? undefined : { scale: 1.05, y: -2 }}
               whileTap={reducedMotion ? undefined : { scale: 0.96 }}
-              className="pointer-events-auto relative w-24 h-36 sm:w-28 sm:h-44 flex items-end justify-center cursor-pointer focus:outline-none"
+              className="pointer-events-auto relative w-16 h-24 sm:w-28 sm:h-44 flex items-end justify-center cursor-pointer focus:outline-none"
               aria-label="Niki animated buddy — click for a cute message"
             >
               {/* Soft glow pedestal */}
@@ -135,7 +137,7 @@ export function CuteCompanion() {
               </AnimatePresence>
 
               <motion.div
-                className="h-full flex items-end justify-center"
+                className="h-full w-full flex items-end justify-center"
                 style={{ filter: `drop-shadow(0 8px 20px ${accent}55)` }}
                 animate={reducedMotion ? undefined : { y: [0, -5, 0] }}
                 transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}

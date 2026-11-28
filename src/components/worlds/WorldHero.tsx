@@ -61,10 +61,10 @@ export function WorldHero({
     reducedMotion
       ? {}
       : {
-          initial: { opacity: 0, y: 30 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.8, delay, ease: EASE },
-        };
+        initial: { opacity: 0, y: 30 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.8, delay, ease: EASE },
+      };
 
   return (
     <>
@@ -80,7 +80,7 @@ export function WorldHero({
       <motion.section
         id="hero"
         onViewportEnter={onEnter}
-        className="relative min-h-[100svh] flex flex-col justify-between pt-28 overflow-hidden"
+        className="relative min-h-[100svh] flex flex-col justify-between pt-24 sm:pt-28 overflow-hidden"
       >
         <div className="pointer-events-none absolute inset-0 bg-subtle-grid" />
         <div className="pointer-events-none absolute inset-0 opacity-60 dark:opacity-80">
@@ -89,8 +89,8 @@ export function WorldHero({
           </WebGLCanvas>
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 w-full flex-1 flex items-center py-10 gap-6">
-          <div className="flex-1 min-w-0 flex flex-col">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 w-full flex-1 flex flex-col lg:flex-row items-center py-6 sm:py-10 gap-6">
+          <div className="w-full lg:flex-1 min-w-0 flex flex-col">
             <motion.div
               {...reveal(0)}
               className="inline-flex self-start items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/[0.08] backdrop-blur-md text-xs text-zinc-700 dark:text-zinc-300 mb-8"
@@ -103,7 +103,7 @@ export function WorldHero({
 
             <motion.h1
               {...reveal(0.08)}
-              className="font-display font-bold text-zinc-950 dark:text-zinc-50 leading-[0.9] tracking-[-0.05em] text-[clamp(3.2rem,9vw,8.5rem)] mb-8"
+              className="font-display font-bold text-zinc-950 dark:text-zinc-50 leading-[0.9] tracking-[-0.05em] text-[clamp(2.4rem,9vw,8.5rem)] mb-6 sm:mb-8"
             >
               {head && <span className="block">{head}</span>}
               <span className="block font-serif-italic font-normal tracking-[-0.02em]" style={{ color: accent }}>
@@ -139,11 +139,11 @@ export function WorldHero({
                 </div>
               </motion.div>
 
-              <motion.div {...reveal(0.24)} className="xl:col-span-5 grid grid-cols-3 gap-3">
+              <motion.div {...reveal(0.24)} className="xl:col-span-5 grid grid-cols-3 gap-2 sm:gap-3">
                 {stats.map((s) => (
-                  <div key={s.label} className="rounded-2xl surface-card p-4 sm:p-5" style={{ ['--spot-color' as string]: accent }}>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500 mb-2">{s.label}</p>
-                    <p className="font-display text-base sm:text-lg font-semibold text-zinc-900 dark:text-zinc-100 leading-tight">{s.value}</p>
+                  <div key={s.label} className="rounded-2xl surface-card p-3 sm:p-5" style={{ ['--spot-color' as string]: accent }}>
+                    <p className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-zinc-500 mb-1.5 sm:mb-2 truncate">{s.label}</p>
+                    <p className="font-display text-sm sm:text-lg font-semibold text-zinc-900 dark:text-zinc-100 leading-tight">{s.value}</p>
                   </div>
                 ))}
               </motion.div>
@@ -153,7 +153,7 @@ export function WorldHero({
           {(image || animatedVideo) && (
             <motion.div
               {...reveal(0.2)}
-              className="hidden lg:flex relative shrink-0 w-[34%] h-[min(72vh,640px)] items-end justify-center"
+              className="flex relative shrink-0 w-full max-w-[260px] sm:max-w-[320px] lg:max-w-none lg:w-[34%] h-[230px] sm:h-[300px] lg:h-[min(72vh,640px)] items-end justify-center mx-auto lg:mx-0"
             >
               <div
                 className="absolute bottom-0 w-[90%] aspect-[4/1] rounded-[50%] blur-md"
@@ -162,7 +162,7 @@ export function WorldHero({
               <div className="absolute bottom-[3%] w-[70%] aspect-[4/1] rounded-[50%] border-2 animate-pulse" style={{ borderColor: accent }} />
               {animatedVideo ? (
                 <motion.div
-                  className="relative h-[95%] flex items-end justify-center mb-[4%]"
+                  className="relative h-[95%] w-full flex items-end justify-center mb-[4%]"
                   style={{ filter: `drop-shadow(0 0 40px ${accent}66)` }}
                   animate={reducedMotion ? undefined : { y: [0, -12, 0] }}
                   transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
@@ -198,10 +198,10 @@ export function WorldHero({
               </span>
             </button>
           </div>
-          <div className="border-y border-black/[0.06] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.015] backdrop-blur-sm py-4 marquee-mask overflow-hidden">
-            <div className="flex w-max animate-marquee gap-10">
+          <div className="border-y border-black/[0.06] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.015] backdrop-blur-sm py-3 sm:py-4 marquee-mask overflow-hidden">
+            <div className="flex w-max animate-marquee gap-6 sm:gap-10">
               {loop.map((item, i) => (
-                <span key={`${item}-${i}`} className="flex items-center gap-10 font-display text-2xl sm:text-3xl font-semibold whitespace-nowrap">
+                <span key={`${item}-${i}`} className="flex items-center gap-6 sm:gap-10 font-display text-lg sm:text-2xl md:text-3xl font-semibold whitespace-nowrap">
                   <span className={i % 2 ? 'text-outline' : 'text-zinc-800 dark:text-zinc-200'}>{item}</span>
                   <span style={{ color: accent }}>✦</span>
                 </span>

@@ -105,7 +105,7 @@ export function CyberTestingWorld() {
         eyebrow={character.worldName}
         title={character.name}
         image={character.image}
-        animatedVideo="/assets/characters/niki-cute-anim.webm"
+        animatedVideo="/assets/characters/qa-cute-anim.json"
         tagline={worldData.heroTagline}
         description={worldData.heroDescription}
         scene={<CyberTestingScene />}
