@@ -18,13 +18,19 @@ const CUTE_LINES = [
  * Uses the transparent character video with interactive speech bubbles and sparkles.
  */
 export function CuteCompanion() {
-  const { character, playSfx } = useGame();
+  const { character, selectedWorld, playSfx } = useGame();
   const reducedMotion = useReducedMotion();
   const [minimized, setMinimized] = useState(false);
   const [lineIdx, setLineIdx] = useState(0);
   const [burstKey, setBurstKey] = useState(0);
 
   const accent = character?.color ?? '#f43f5e';
+  const isQA = selectedWorld === 'software-tester';
+  const videoSrc =
+    selectedWorld === 'laravel-developer'
+      ? '/assets/characters/laravel-cute-anim.webm'
+      : '/assets/characters/niki-cute-anim.webm';
+  const fallbackImg = isQA ? '/assets/characters/software-tester.png' : '/assets/characters/laravel-developer.png';
 
   useEffect(() => {
     if (minimized) return;
@@ -135,8 +141,9 @@ export function CuteCompanion() {
                 transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
               >
                 <CuteCharacterVideo
-                  src="/assets/characters/niki-cute-anim.mp4"
-                  fallbackImage="/assets/characters/laravel-developer.png"
+                  key={videoSrc}
+                  src={videoSrc}
+                  fallbackImage={fallbackImg}
                   alt="Niki animated companion"
                   className="h-full"
                 />

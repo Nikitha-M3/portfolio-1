@@ -24,6 +24,11 @@ const CLASS_NAME: Record<WorldId, string> = {
   'data-scientist': 'The Data Wizard',
 };
 
+const CHARACTER_VIDEOS: Partial<Record<WorldId, string>> = {
+  'software-tester': '/assets/characters/niki-cute-anim.webm',
+  'laravel-developer': '/assets/characters/laravel-cute-anim.webm',
+};
+
 export function IntroScreen() {
   const { allCharacters, selectWorld, soundEnabled, toggleSound, theme, toggleTheme, playSfx } = useGame();
   const reducedMotion = useReducedMotion();
@@ -186,18 +191,18 @@ export function IntroScreen() {
                       borderColor: isActive
                         ? `${char.color}aa`
                         : isDark
-                        ? 'rgba(255,255,255,0.07)'
-                        : 'rgba(9,9,11,0.08)',
+                          ? 'rgba(255,255,255,0.07)'
+                          : 'rgba(9,9,11,0.08)',
                       background: isActive
                         ? `linear-gradient(180deg, ${char.color}30 0%, ${char.color}08 55%, ${isDark ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.72)'} 100%)`
                         : isDark
-                        ? 'linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01))'
-                        : 'linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.55))',
+                          ? 'linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01))'
+                          : 'linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.55))',
                       boxShadow: isActive
                         ? `0 0 0 1px ${char.color}40, 0 30px 80px -30px ${char.color}`
                         : isDark
-                        ? 'none'
-                        : '0 12px 30px -18px rgba(15,23,42,0.12)',
+                          ? 'none'
+                          : '0 12px 30px -18px rgba(15,23,42,0.12)',
                     }}
                   >
                     {/* Scanlines */}
@@ -212,9 +217,8 @@ export function IntroScreen() {
                       className="absolute left-1/2 top-4 -translate-x-1/2 font-display font-extrabold leading-none text-[3.5rem] sm:text-[6rem] lg:text-[7.5rem] transition-all duration-500"
                       style={{
                         color: 'transparent',
-                        WebkitTextStroke: `1px ${
-                          isActive ? char.color + 'aa' : isDark ? 'rgba(255,255,255,0.1)' : 'rgba(9,9,11,0.1)'
-                        }`,
+                        WebkitTextStroke: `1px ${isActive ? char.color + 'aa' : isDark ? 'rgba(255,255,255,0.1)' : 'rgba(9,9,11,0.1)'
+                          }`,
                       }}
                     >
                       {SHORT[char.id]}
@@ -261,7 +265,7 @@ export function IntroScreen() {
                   </div>
 
                   {/* Character */}
-                  {char.id === 'laravel-developer' && isActive ? (
+                  {CHARACTER_VIDEOS[char.id] && isActive ? (
                     <motion.div
                       className="absolute left-1/2 bottom-[4.4rem] sm:bottom-20 z-10 h-[76%] flex items-end justify-center origin-bottom pointer-events-none"
                       style={{ x: '-50%' }}
@@ -277,7 +281,7 @@ export function IntroScreen() {
                       }}
                     >
                       <CuteCharacterVideo
-                        src="/assets/characters/niki-cute-anim.mp4"
+                        src={CHARACTER_VIDEOS[char.id]}
                         fallbackImage={char.image}
                         alt={char.name}
                         className="h-full"
@@ -315,13 +319,13 @@ export function IntroScreen() {
                         backgroundColor: isActive
                           ? char.color
                           : isDark
-                          ? 'rgba(10,10,14,0.7)'
-                          : 'rgba(255,255,255,0.85)',
+                            ? 'rgba(10,10,14,0.7)'
+                            : 'rgba(255,255,255,0.85)',
                         borderColor: isActive
                           ? char.color
                           : isDark
-                          ? 'rgba(255,255,255,0.08)'
-                          : 'rgba(9,9,11,0.08)',
+                            ? 'rgba(255,255,255,0.08)'
+                            : 'rgba(9,9,11,0.08)',
                         color: isActive ? '#07070a' : isDark ? '#d4d4d8' : '#27272a',
                       }}
                     >

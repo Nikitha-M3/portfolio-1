@@ -131,7 +131,7 @@ export function CodeKingdomWorld() {
         eyebrow={character.worldName}
         title={character.name}
         image={character.image}
-        animatedVideo="/assets/characters/niki-cute-anim.mp4"
+        animatedVideo="/assets/characters/laravel-cute-anim.webm"
         tagline={worldData.heroTagline}
         description={worldData.heroDescription}
         scene={<CodeKingdomScene />}
@@ -181,11 +181,10 @@ export function CodeKingdomWorld() {
                       playSfx('select');
                       setSkillFilter(cat);
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-black/[0.08] text-zinc-950 dark:bg-black/[0.08] dark:bg-white/[0.1] dark:text-white border border-black/15 dark:border-white/15'
-                        : 'bg-black/[0.02] dark:bg-white/[0.02] text-zinc-600 dark:text-zinc-400 border border-black/[0.07] dark:border-white/[0.06] hover:text-zinc-800 dark:text-zinc-200'
-                    }`}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${active
+                      ? 'bg-black/[0.08] text-zinc-950 dark:bg-black/[0.08] dark:bg-white/[0.1] dark:text-white border border-black/15 dark:border-white/15'
+                      : 'bg-black/[0.02] dark:bg-white/[0.02] text-zinc-600 dark:text-zinc-400 border border-black/[0.07] dark:border-white/[0.06] hover:text-zinc-800 dark:text-zinc-200'
+                      }`}
                   >
                     {cat}
                   </button>
@@ -221,11 +220,10 @@ export function CodeKingdomWorld() {
                         playSfx('select');
                         setActiveCodeTab(tab.id);
                       }}
-                      className={`px-3 py-1 rounded-lg font-mono text-[11px] transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-black/[0.08] dark:bg-white/[0.1] text-zinc-950 dark:text-white font-semibold'
-                          : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                      }`}
+                      className={`px-3 py-1 rounded-lg font-mono text-[11px] transition-colors cursor-pointer ${active
+                        ? 'bg-black/[0.08] dark:bg-white/[0.1] text-zinc-950 dark:text-white font-semibold'
+                        : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                        }`}
                     >
                       {tab.file}
                     </button>
@@ -621,7 +619,7 @@ export function CodeKingdomWorld() {
                 </div>
 
                 {(selectedProject.liveUrl && selectedProject.liveUrl !== '#') ||
-                (selectedProject.githubUrl && selectedProject.githubUrl !== '#') ? (
+                  (selectedProject.githubUrl && selectedProject.githubUrl !== '#') ? (
                   <div className="flex flex-wrap gap-3 pt-2">
                     {selectedProject.liveUrl && selectedProject.liveUrl !== '#' && (
                       <a

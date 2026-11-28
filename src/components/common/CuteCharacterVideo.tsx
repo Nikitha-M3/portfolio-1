@@ -10,7 +10,7 @@ interface CuteCharacterVideoProps {
   playing?: boolean;
 }
 
-const DEFAULT_VIDEO = '/assets/characters/niki-cute-anim.mp4';
+const DEFAULT_VIDEO = '/assets/characters/niki-cute-anim.webm';
 
 const VERT_SRC = `
   attribute vec2 a_pos;
@@ -87,10 +87,24 @@ export function CuteCharacterVideo({
   const reducedMotion = useReducedMotion();
   const videoRef = useRef<VideoWithRVFC | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [hasFrame, setHasFrame] = useState(false);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const hasFrame = loadedSrc === src;
+  const isNativeAlpha = src.toLowerCase().endsWith('.webm');
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || !isNativeAlpha) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (playing) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [isNativeAlpha, playing, reducedMotion, src]);
+
+  useEffect(() => {
+    if (reducedMotion || isNativeAlpha) return;
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -158,7 +172,7 @@ export function CuteCharacterVideo({
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
-        setHasFrame(true);
+        setLoadedSrc(src);
       }
     };
 
@@ -214,7 +228,7 @@ export function CuteCharacterVideo({
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [playing, reducedMotion, src]);
+  }, [isNativeAlpha, playing, reducedMotion, src]);
 
   if (reducedMotion && fallbackImage) {
     return (
@@ -225,6 +239,35 @@ export function CuteCharacterVideo({
         className={className}
         style={style}
       />
+    );
+  }
+
+  if (isNativeAlpha) {
+    return (
+      <div className={`relative flex items-end justify-center ${className}`} style={style}>
+        {fallbackImage && !hasFrame && (
+          <img
+            src={fallbackImage}
+            alt={alt}
+            draggable={false}
+            className="h-full w-auto object-contain pointer-events-none select-none"
+          />
+        )}
+        <video
+          ref={videoRef}
+          src={src}
+          muted
+          loop
+          playsInline
+          autoPlay
+          preload="auto"
+          aria-label={alt}
+          onLoadedData={() => setLoadedSrc(src)}
+          className={`h-full w-auto max-w-none object-contain pointer-events-none select-none transition-opacity duration-200 ${
+            hasFrame ? 'opacity-100' : 'opacity-0 absolute inset-0 m-auto'
+          }`}
+        />
+      </div>
     );
   }
 
@@ -253,7 +296,7 @@ export function CuteCharacterVideo({
         ref={canvasRef}
         aria-label={alt}
         role="img"
-        className={`h-full w-auto object-contain pointer-events-none select-none transition-opacity duration-200 will-change-transform ${
+        className={`h-full w-auto max-w-none object-contain pointer-events-none select-none transition-opacity duration-200 will-change-transform ${
           hasFrame ? 'opacity-100' : 'opacity-0 absolute inset-0 m-auto'
         }`}
       />
