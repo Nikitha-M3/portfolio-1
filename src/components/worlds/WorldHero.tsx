@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { useGame } from '../../hooks/useGame';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { WebGLCanvas } from '../common/WebGLCanvas';
+import { CuteCharacterVideo } from '../common/CuteCharacterVideo';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -20,6 +21,7 @@ interface WorldHeroProps {
   description: string;
   scene: ReactNode;
   image?: string;
+  animatedVideo?: string;
   primary: HeroAction;
   secondary: HeroAction;
   marqueeItems: string[];
@@ -35,6 +37,7 @@ export function WorldHero({
   description,
   scene,
   image,
+  animatedVideo,
   primary,
   secondary,
   marqueeItems,
@@ -147,7 +150,7 @@ export function WorldHero({
             </div>
           </div>
 
-          {image && (
+          {(image || animatedVideo) && (
             <motion.div
               {...reveal(0.2)}
               className="hidden lg:flex relative shrink-0 w-[34%] h-[min(72vh,640px)] items-end justify-center"
@@ -157,15 +160,26 @@ export function WorldHero({
                 style={{ background: `radial-gradient(closest-side, ${accent}99, transparent)` }}
               />
               <div className="absolute bottom-[3%] w-[70%] aspect-[4/1] rounded-[50%] border-2 animate-pulse" style={{ borderColor: accent }} />
-              <motion.img
-                src={image}
-                alt={title}
-                draggable={false}
-                className="relative h-[95%] w-auto object-contain mb-[4%]"
-                style={{ filter: `drop-shadow(0 0 40px ${accent}66)` }}
-                animate={reducedMotion ? undefined : { y: [0, -12, 0] }}
-                transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
-              />
+              {animatedVideo ? (
+                <motion.div
+                  className="relative h-[95%] flex items-end justify-center mb-[4%]"
+                  style={{ filter: `drop-shadow(0 0 40px ${accent}66)` }}
+                  animate={reducedMotion ? undefined : { y: [0, -12, 0] }}
+                  transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
+                >
+                  <CuteCharacterVideo src={animatedVideo} fallbackImage={image} alt={title} className="h-full" />
+                </motion.div>
+              ) : (
+                <motion.img
+                  src={image}
+                  alt={title}
+                  draggable={false}
+                  className="relative h-[95%] w-auto object-contain mb-[4%]"
+                  style={{ filter: `drop-shadow(0 0 40px ${accent}66)` }}
+                  animate={reducedMotion ? undefined : { y: [0, -12, 0] }}
+                  transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
+                />
+              )}
             </motion.div>
           )}
         </div>

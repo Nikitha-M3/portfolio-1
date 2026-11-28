@@ -19,24 +19,49 @@
 }
 
 @keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-12px); }
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-12px);
+  }
 }
 
 @keyframes aurora {
-  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
-  50% { transform: translate3d(6%, -4%, 0) scale(1.15) rotate(8deg); }
-  100% { transform: translate3d(-5%, 5%, 0) scale(0.95) rotate(-6deg); }
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+
+  50% {
+    transform: translate3d(6%, -4%, 0) scale(1.15) rotate(8deg);
+  }
+
+  100% {
+    transform: translate3d(-5%, 5%, 0) scale(0.95) rotate(-6deg);
+  }
 }
 
 @keyframes shimmer {
-  from { background-position: 0% 50%; }
-  to { background-position: 200% 50%; }
+  from {
+    background-position: 0% 50%;
+  }
+
+  to {
+    background-position: 200% 50%;
+  }
 }
 
 :root {
@@ -93,7 +118,10 @@
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: var(--font-display);
     letter-spacing: -0.03em;
   }
@@ -105,8 +133,15 @@
 }
 
 /* Scrollbar */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: var(--bg-page); }
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-page);
+}
+
 ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, #38bdf8, #a78bfa, #f43f5e);
   border-radius: 9999px;
@@ -226,6 +261,7 @@
   overflow: hidden;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
 }
+
 .btn-glow::after {
   content: "";
   position: absolute;
@@ -234,8 +270,14 @@
   transform: translateX(-120%);
   transition: transform 0.7s ease;
 }
-.btn-glow:hover::after { transform: translateX(120%); }
-.btn-glow:hover { transform: translateY(-2px); }
+
+.btn-glow:hover::after {
+  transform: translateX(120%);
+}
+
+.btn-glow:hover {
+  transform: translateY(-2px);
+}
 
 /* Marquee */
 .marquee-mask {
@@ -244,7 +286,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

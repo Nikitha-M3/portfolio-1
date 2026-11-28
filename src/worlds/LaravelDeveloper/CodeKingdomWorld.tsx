@@ -131,6 +131,7 @@ export function CodeKingdomWorld() {
         eyebrow={character.worldName}
         title={character.name}
         image={character.image}
+        animatedVideo="/assets/characters/niki-cute-anim.mp4"
         tagline={worldData.heroTagline}
         description={worldData.heroDescription}
         scene={<CodeKingdomScene />}

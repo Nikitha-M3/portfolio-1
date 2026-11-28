@@ -6,6 +6,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { WebGLCanvas } from '../common/WebGLCanvas';
 import { IntroScene3D } from './IntroScene3D';
 import { RoleIcon } from '../common/RoleIcon';
+import { CuteCharacterVideo } from '../common/CuteCharacterVideo';
 import { worldDataMap } from '../../data';
 import type { WorldId } from '../../types';
 
@@ -260,27 +261,51 @@ export function IntroScreen() {
                   </div>
 
                   {/* Character */}
-                  <motion.img
-                    src={char.image}
-                    alt={char.name}
-                    draggable={false}
-                    className="absolute left-1/2 bottom-[4.4rem] sm:bottom-20 z-10 h-[76%] w-auto max-w-none origin-bottom"
-                    style={{ x: '-50%' }}
-                    animate={{
-                      scale: isLocked ? 1.12 : isActive ? 1.06 : 0.92,
-                      filter: dimmed
-                        ? isDark
-                          ? 'grayscale(0.85) brightness(0.45)'
-                          : 'grayscale(0.75) opacity(0.55)'
-                        : `grayscale(0) brightness(1) drop-shadow(0 0 28px ${char.color}88)`,
-                      y: isActive && !reducedMotion ? [0, -8, 0] : 0,
-                    }}
-                    transition={{
-                      scale: { type: 'spring', stiffness: 260, damping: 20 },
-                      filter: { duration: 0.4 },
-                      y: isActive ? { repeat: Infinity, duration: 2.4, ease: 'easeInOut' } : { duration: 0.3 },
-                    }}
-                  />
+                  {char.id === 'laravel-developer' && isActive ? (
+                    <motion.div
+                      className="absolute left-1/2 bottom-[4.4rem] sm:bottom-20 z-10 h-[76%] flex items-end justify-center origin-bottom pointer-events-none"
+                      style={{ x: '-50%' }}
+                      animate={{
+                        scale: isLocked ? 1.12 : 1.06,
+                        filter: `drop-shadow(0 0 28px ${char.color}88)`,
+                        y: !reducedMotion ? [0, -8, 0] : 0,
+                      }}
+                      transition={{
+                        scale: { type: 'spring', stiffness: 260, damping: 20 },
+                        filter: { duration: 0.4 },
+                        y: { repeat: Infinity, duration: 2.4, ease: 'easeInOut' },
+                      }}
+                    >
+                      <CuteCharacterVideo
+                        src="/assets/characters/niki-cute-anim.mp4"
+                        fallbackImage={char.image}
+                        alt={char.name}
+                        className="h-full"
+                      />
+                    </motion.div>
+                  ) : (
+                    <motion.img
+                      src={char.image}
+                      alt={char.name}
+                      draggable={false}
+                      className="absolute left-1/2 bottom-[4.4rem] sm:bottom-20 z-10 h-[76%] w-auto max-w-none origin-bottom"
+                      style={{ x: '-50%' }}
+                      animate={{
+                        scale: isLocked ? 1.12 : isActive ? 1.06 : 0.92,
+                        filter: dimmed
+                          ? isDark
+                            ? 'grayscale(0.85) brightness(0.45)'
+                            : 'grayscale(0.75) opacity(0.55)'
+                          : `grayscale(0) brightness(1) drop-shadow(0 0 28px ${char.color}88)`,
+                        y: isActive && !reducedMotion ? [0, -8, 0] : 0,
+                      }}
+                      transition={{
+                        scale: { type: 'spring', stiffness: 260, damping: 20 },
+                        filter: { duration: 0.4 },
+                        y: isActive ? { repeat: Infinity, duration: 2.4, ease: 'easeInOut' } : { duration: 0.3 },
+                      }}
+                    />
+                  )}
 
                   {/* Name plate */}
                   <div className="absolute inset-x-2 sm:inset-x-3 bottom-2 sm:bottom-3 z-20">
