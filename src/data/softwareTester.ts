@@ -1,11 +1,11 @@
 import type { WorldData, Section } from '../types';
 
 export const softwareTesterSections: Section[] = [
-  { id: 'hero', label: 'Home Base', icon: 'Home' },
-  { id: 'about', label: 'About Me', icon: 'User' },
-  { id: 'skills', label: 'QA Skills', icon: 'Shield' },
-  { id: 'tools', label: 'Testing Tools', icon: 'Wrench' },
-  { id: 'projects', label: 'Missions', icon: 'Target' },
+  { id: 'hero', label: 'Overview', icon: 'Home' },
+  { id: 'about', label: 'About', icon: 'User' },
+  { id: 'skills', label: 'Skills', icon: 'Shield' },
+  { id: 'tools', label: 'Tools', icon: 'Wrench' },
+  { id: 'projects', label: 'Projects', icon: 'Target' },
   { id: 'experience', label: 'Experience', icon: 'Briefcase' },
   { id: 'education', label: 'Education', icon: 'GraduationCap' },
   { id: 'certifications', label: 'Certifications', icon: 'Award' },
@@ -15,26 +15,26 @@ export const softwareTesterSections: Section[] = [
 export const softwareTesterData: WorldData = {
   character: {
     id: 'software-tester',
-    name: 'Cyber Guardian',
-    title: 'Software Tester',
-    worldName: 'CYBER TESTING WORLD',
-    subtitle: 'Bug Hunter & Quality Guardian',
-    skillCategory: 'Quality Assurance & Testing',
+    name: 'QA Engineer',
+    title: 'Software Tester & Quality Specialist',
+    worldName: 'QA Engineering',
+    subtitle: 'Reliability, Test Strategy & Defect Prevention',
+    skillCategory: 'Quality Assurance & Automation',
     image: '/assets/characters/software-tester.png',
-    color: '#00f0ff',
-    colorSecondary: '#0a84ff',
-    colorAccent: '#ff007f',
-    bgColor: '#050a14',
-    glowClass: 'glow-cyan',
-    glowBoxClass: 'glow-box-cyan',
-    fontFamily: 'var(--font-orbitron)',
+    color: '#38bdf8',
+    colorSecondary: '#0ea5e9',
+    colorAccent: '#7dd3fc',
+    bgColor: '#09090b',
+    glowClass: '',
+    glowBoxClass: '',
+    fontFamily: 'var(--font-display)',
   },
-  heroTagline: 'Defending Code. Destroying Bugs.',
+  heroTagline: 'Shipping reliable software through rigorous verification.',
   heroDescription:
-    'Elite QA specialist navigating the digital frontier, validating every endpoint, and neutralizing critical defects across the cyber grid.',
+    'Quality assurance specialist focused on end-to-end functional validation, API contract testing, security checks, and resilient release pipelines.',
   aboutText:
     'A dedicated Software Tester with a passion for quality assurance and a keen eye for detail. Experienced in manual and automated testing methodologies, committed to delivering reliable, defect-free software. Skilled in identifying edge cases, creating comprehensive test strategies, and collaborating closely with engineering teams across the full SDLC and STLC.',
-  location: 'Cyber Grid Sector 01 // Remote Ready',
+  location: 'Remote Ready',
   skills: [
     { name: 'Manual Testing', level: 92, category: 'Core', description: 'Exploratory, ad-hoc, smoke, and sanity validation across user journeys.' },
     { name: 'Test Case Design', level: 88, category: 'Core', description: 'Boundary value analysis, equivalence partitioning, and traceability matrices.' },
@@ -46,21 +46,21 @@ export const softwareTesterData: WorldData = {
     { name: 'STLC', level: 89, category: 'Process', description: 'Requirement analysis, test planning, environment setup, execution, and closure.' },
   ],
   toolsOrTech: [
-    { name: 'Selenium', category: 'Automation', proficiency: 85, description: 'Cross-browser UI regression automation and element locator validation.', badge: 'AUTO-BOT' },
-    { name: 'JIRA', category: 'Defect Tracking', proficiency: 94, description: 'Bug lifecycle orchestration, sprint triage boards, and severity workflows.', badge: 'TRACKER' },
-    { name: 'Postman', category: 'API Suite', proficiency: 90, description: 'Collection runners, environment variables, and automated API assertions.', badge: 'NET-PROBE' },
-    { name: 'TestRail', category: 'Test Mgmt', proficiency: 88, description: 'Structured test suites, milestone tracking, and coverage reporting.', badge: 'COMMAND' },
-    { name: 'Burp Suite', category: 'Security QA', proficiency: 80, description: 'HTTP traffic interception and input sanitization vulnerability scans.', badge: 'SEC-SHIELD' },
-    { name: 'OWASP ZAP', category: 'Security QA', proficiency: 78, description: 'Automated baseline security audits for web endpoints and headers.', badge: 'SCANNER' },
-    { name: 'Appium', category: 'Mobile QA', proficiency: 82, description: 'Cross-device functional testing on Android and iOS viewports.', badge: 'MOBILE' },
-    { name: 'Jenkins', category: 'CI/CD QA', proficiency: 81, description: 'Scheduled regression triggers and build verification pipelines.', badge: 'PIPELINE' },
+    { name: 'Selenium', category: 'Automation', proficiency: 85, description: 'Cross-browser UI regression automation and element locator validation.', badge: 'Automation' },
+    { name: 'JIRA', category: 'Defect Tracking', proficiency: 94, description: 'Bug lifecycle orchestration, sprint triage boards, and severity workflows.', badge: 'Tracking' },
+    { name: 'Postman', category: 'API Suite', proficiency: 90, description: 'Collection runners, environment variables, and automated API assertions.', badge: 'API' },
+    { name: 'TestRail', category: 'Test Management', proficiency: 88, description: 'Structured test suites, milestone tracking, and coverage reporting.', badge: 'Management' },
+    { name: 'Burp Suite', category: 'Security QA', proficiency: 80, description: 'HTTP traffic interception and input sanitization vulnerability scans.', badge: 'Security' },
+    { name: 'OWASP ZAP', category: 'Security QA', proficiency: 78, description: 'Automated baseline security audits for web endpoints and headers.', badge: 'Security' },
+    { name: 'Appium', category: 'Mobile QA', proficiency: 82, description: 'Cross-device functional testing on Android and iOS viewports.', badge: 'Mobile' },
+    { name: 'Jenkins', category: 'CI/CD QA', proficiency: 81, description: 'Scheduled regression triggers and build verification pipelines.', badge: 'CI/CD' },
   ],
   projects: [
     {
       id: 'st-p1',
       title: 'E-Commerce Platform QA',
       description:
-        'Comprehensive quality assurance mission for a large-scale e-commerce platform. Authored 500+ test cases covering checkout flows, payment integration, cart edge cases, and inventory synchronization.',
+        'Comprehensive quality assurance initiative for a large-scale e-commerce platform. Authored 500+ test cases covering checkout flows, payment integration, cart edge cases, and inventory synchronization.',
       technologies: ['Selenium', 'JIRA', 'TestRail', 'Postman'],
       features: [
         'End-to-end checkout & payment gateway verification',
@@ -76,7 +76,7 @@ export const softwareTesterData: WorldData = {
       id: 'st-p2',
       title: 'Banking App Security Testing',
       description:
-        'Security-focused validation mission for a mobile banking application. Inspected API endpoints, session handling, and payload integrity to safeguard sensitive transactions.',
+        'Security-focused validation for a mobile banking application. Inspected API endpoints, session handling, and payload integrity to safeguard sensitive transactions.',
       technologies: ['Burp Suite', 'OWASP ZAP', 'Charles Proxy', 'Appium'],
       features: [
         'HTTP/HTTPS request tampering & auth token verification',
@@ -92,7 +92,7 @@ export const softwareTesterData: WorldData = {
       id: 'st-p3',
       title: 'Healthcare System Integration',
       description:
-        'Integration testing mission for a healthcare management system connecting multiple hospital departments and external laboratory data feeds.',
+        'Integration testing across a healthcare management system connecting multiple hospital departments and external laboratory data feeds.',
       technologies: ['Postman', 'SoapUI', 'SQL', 'Jenkins'],
       features: [
         'REST & SOAP integration contract testing',

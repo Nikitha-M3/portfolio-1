@@ -3,7 +3,6 @@ import { useGame } from '../../hooks/useGame';
 import { IntroScreen } from './IntroScreen';
 import { WorldView } from '../worlds/WorldView';
 import { WorldTransition } from '../transitions/WorldTransition';
-import { AchievementToast } from '../common/AchievementToast';
 
 export function GameRouter() {
   const { gameState, selectedWorld } = useGame();
@@ -17,7 +16,7 @@ export function GameRouter() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.25 }}
           >
             <IntroScreen />
           </motion.div>
@@ -28,7 +27,7 @@ export function GameRouter() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.55 }}
+            transition={{ duration: 0.25 }}
           >
             <WorldView />
           </motion.div>
@@ -36,7 +35,6 @@ export function GameRouter() {
       </AnimatePresence>
 
       <WorldTransition />
-      <AchievementToast />
     </>
   );
 }

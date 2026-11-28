@@ -11,7 +11,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [transitionTarget, setTransitionTarget] = useState<WorldId | null>(null);
   const [currentSection, setCurrentSection] = useState('hero');
-  const [soundEnabled, setSoundEnabled] = useState(false); // Never autoplay audio
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    if (typeof window === 'undefined') return 'dark';
+    const saved = window.localStorage.getItem('niki-theme');
+    return saved === 'light' || saved === 'dark' ? saved : 'dark';
+  });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [xp, setXp] = useState(0);
   const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>([]);
@@ -39,12 +44,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (found) {
           setRecentAchievement(found);
           setXp((curr) => curr + found.xp);
-          playSfx('mission');
         }
         return [...prev, id];
       });
     },
-    [playSfx]
+    []
   );
 
   const dismissAchievement = useCallback(() => {
@@ -53,14 +57,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!recentAchievement) return;
-    const t = window.setTimeout(() => setRecentAchievement(null), 4200);
+    const t = window.setTimeout(() => setRecentAchievement(null), 3200);
     return () => window.clearTimeout(t);
   }, [recentAchievement]);
 
   const selectWorld = useCallback(
     (world: WorldId) => {
       if (world === selectedWorld && gameState === 'playing') return;
-      playSfx('transition');
+      playSfx('select');
       setTransitionTarget(world);
       setIsTransitioning(true);
 
@@ -83,11 +87,24 @@ export function GameProvider({ children }: { children: ReactNode }) {
         window.setTimeout(() => {
           setIsTransitioning(false);
           setTransitionTarget(null);
-        }, 500);
-      }, 650);
+        }, 180);
+      }, 180);
     },
     [selectedWorld, gameState, playSfx, unlockAchievement]
   );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('light', theme === 'light');
+    root.style.colorScheme = theme;
+    window.localStorage.setItem('niki-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    playSfx('select');
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, [playSfx]);
 
   const toggleSound = useCallback(() => {
     setSoundEnabled((prev) => !prev);
@@ -118,8 +135,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       window.setTimeout(() => {
         setIsTransitioning(false);
-      }, 400);
-    }, 450);
+      }, 150);
+    }, 160);
   }, [playSfx]);
 
   const worldData = selectedWorld ? worldDataMap[selectedWorld] : null;
@@ -143,6 +160,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         allCharacters: characters,
         soundEnabled,
         toggleSound,
+        theme,
+        toggleTheme,
         playSfx,
         isFullscreen,
         toggleFullscreen,

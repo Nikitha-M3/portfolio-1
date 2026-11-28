@@ -1,8 +1,11 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import type { Character } from '../../types';
 import { useGame } from '../../hooks/useGame';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { RoleIcon } from '../common/RoleIcon';
+import { worldDataMap } from '../../data';
 
 interface Props {
   character: Character;
@@ -15,6 +18,9 @@ interface Props {
 export function CharacterCard({ character, index, isSelected, onSelect, onHover }: Props) {
   const { playSfx } = useGame();
   const reducedMotion = useReducedMotion();
+  const data = worldDataMap[character.id];
+  const topSkills = data.skills.slice(0, 4).map((s) => s.name);
+  const c = character.color;
 
   return (
     <motion.div
@@ -26,125 +32,80 @@ export function CharacterCard({ character, index, isSelected, onSelect, onHover 
           onSelect();
         }
       }}
-      className="relative group cursor-pointer focus:outline-none"
-      initial={{ opacity: 0, y: 40 }}
-      animate={{
-        opacity: 1,
-        y: 0,
-        scale: isSelected ? 1.07 : 1,
-      }}
-      transition={{ delay: 0.2 + index * 0.12, duration: 0.55, type: 'spring' }}
-      whileHover={reducedMotion ? undefined : { y: -10, scale: 1.03 }}
-      whileTap={{ scale: 0.96 }}
+      className="group relative text-left rounded-[28px] surface-card p-6 sm:p-7 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 flex flex-col justify-between overflow-hidden min-h-[400px]"
+      style={
+        {
+          '--spot-color': c,
+          borderColor: isSelected ? `${c}88` : undefined,
+        } as CSSProperties
+      }
+      initial={reducedMotion ? false : { opacity: 0, y: 40 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.25 + index * 0.1, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      whileHover={reducedMotion ? undefined : { y: -8 }}
       onMouseEnter={() => {
         playSfx('hover');
         onHover?.(true);
       }}
       onMouseLeave={() => onHover?.(false)}
-      onClick={() => {
-        playSfx('select');
-        onSelect();
-      }}
+      onClick={onSelect}
     >
-      {/* Dynamic aura glow */}
+      {/* Accent wash rising from the bottom */}
       <div
-        className="absolute -inset-1 rounded-2xl opacity-20 group-hover:opacity-75 transition-opacity duration-500 blur-xl"
-        style={{ backgroundColor: character.color }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+        style={{ background: `linear-gradient(to top, ${c}26, transparent 65%)` }}
       />
-
-      {/* Selection burst pulse */}
-      {isSelected && (
-        <motion.div
-          initial={{ scale: 0.9, opacity: 1 }}
-          animate={{ scale: 1.18, opacity: 0 }}
-          transition={{ duration: 0.5 }}
-          className="absolute -inset-2 rounded-2xl border-2 pointer-events-none"
-          style={{ borderColor: character.color }}
-        />
-      )}
-
-      {/* Card body */}
-      <div
-        className="relative rounded-2xl overflow-hidden border-2 transition-all duration-300 backdrop-blur-md"
-        style={{
-          backgroundColor: `${character.bgColor}e8`,
-          borderColor: isSelected ? character.color : `${character.color}55`,
-          boxShadow: isSelected
-            ? `0 0 36px ${character.color}66`
-            : `0 10px 30px rgba(0,0,0,0.6)`,
-        }}
+      {/* Giant outlined index */}
+      <span
+        className="pointer-events-none absolute -right-3 -top-6 font-display font-extrabold text-[9rem] leading-none text-outline select-none transition-all duration-500 group-hover:-translate-x-2 group-hover:translate-y-2"
+        style={{ WebkitTextStroke: `1px ${c}40` }}
       >
-        {/* Top world tag */}
+        0{index + 1}
+      </span>
+
+      <div className="relative">
         <div
-          className="px-4 py-2 flex items-center justify-between border-b text-[10px] font-bold tracking-widest uppercase"
-          style={{
-            borderColor: `${character.color}30`,
-            backgroundColor: `${character.color}12`,
-            color: character.color,
-            fontFamily: character.fontFamily,
-          }}
+          className="w-12 h-12 rounded-2xl flex items-center justify-center mb-10 transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110"
+          style={{ backgroundColor: c, color: '#07070a', boxShadow: `0 10px 30px -8px ${c}90` }}
         >
-          <span>PLAYER 0{index + 1}</span>
-          <span className="flex items-center gap-1">
-            <Sparkles size={11} /> READY
-          </span>
+          <RoleIcon worldId={character.id} size={22} />
         </div>
 
-        {/* Character 2.5D showcase stage */}
-        <div className="relative h-48 sm:h-52 flex items-center justify-center overflow-hidden">
-          <div
-            className="absolute inset-0 opacity-30 group-hover:opacity-55 transition-opacity"
-            style={{
-              background: `radial-gradient(circle at 50% 72%, ${character.color}55, transparent 68%)`,
-            }}
-          />
-          {/* Retro floor pedestal shadow */}
-          <div
-            className="absolute bottom-5 w-28 h-5 rounded-full blur-sm opacity-60 group-hover:scale-110 transition-transform"
-            style={{ backgroundColor: character.color }}
-          />
-          <motion.img
-            src={character.image}
-            alt={character.name}
-            className="relative z-10 h-40 sm:h-44 object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.8)]"
-            animate={
-              reducedMotion
-                ? undefined
-                : {
-                    y: [0, -7, 0],
-                  }
-            }
-            transition={{ duration: 2.8 + index * 0.3, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        </div>
+        <p className="font-mono text-[11px] tracking-[0.2em] uppercase mb-2" style={{ color: c }}>
+          {character.worldName}
+        </p>
+        <h3 className="font-display text-3xl font-bold text-zinc-50 mb-3 leading-tight">
+          {character.name.split(' ').slice(0, -1).join(' ')}{' '}
+          <span className="font-serif-italic font-normal">{character.name.split(' ').slice(-1)}</span>
+        </h3>
+        <p className="text-sm text-zinc-400 leading-relaxed mb-6">{data.heroTagline}</p>
 
-        {/* Character details */}
-        <div className="p-5 text-center border-t" style={{ borderColor: `${character.color}22` }}>
-          <h3
-            className="text-base sm:text-lg font-bold tracking-wider mb-1"
-            style={{ color: character.color, fontFamily: character.fontFamily }}
-          >
-            {character.name}
-          </h3>
-          <p className="text-xs font-semibold text-white/85 tracking-wide mb-1">
-            {character.title}
-          </p>
-          <p className="text-[11px] text-white/55 mb-4">
-            {character.skillCategory}
-          </p>
-
-          <div
-            className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl text-xs font-bold tracking-wider uppercase border transition-all group-hover:brightness-125"
-            style={{
-              borderColor: `${character.color}80`,
-              color: '#000',
-              backgroundColor: character.color,
-            }}
-          >
-            <span>ENTER {character.worldName}</span>
-            <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-          </div>
+        <div className="flex flex-wrap gap-1.5 mb-8">
+          {topSkills.map((skill) => (
+            <span
+              key={skill}
+              className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/[0.05] text-zinc-300 border border-white/[0.08] group-hover:border-white/15 transition-colors"
+            >
+              {skill}
+            </span>
+          ))}
         </div>
+      </div>
+
+      <div className="relative flex items-center justify-between">
+        <span className="text-sm font-semibold text-zinc-200 group-hover:text-white transition-colors">
+          Enter world
+        </span>
+        <span
+          className="relative w-11 h-11 rounded-full flex items-center justify-center border border-white/15 text-zinc-200 transition-all duration-500 group-hover:rotate-45 group-hover:border-transparent group-hover:text-[#07070a]"
+          style={{ backgroundColor: 'transparent' }}
+        >
+          <span
+            className="absolute w-11 h-11 rounded-full scale-0 group-hover:scale-100 transition-transform duration-500"
+            style={{ backgroundColor: c }}
+          />
+          <ArrowUpRight size={18} className="relative" />
+        </span>
       </div>
     </motion.div>
   );

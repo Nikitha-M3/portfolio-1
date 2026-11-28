@@ -22,20 +22,19 @@ const DataUniverseWorld = lazy(() =>
 
 function WorldLoaderFallback() {
   const { character } = useGame();
-  const color = character?.color ?? '#00f0ff';
+  const color = character?.color ?? '#38bdf8';
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-black px-4">
-      <div
-        className="w-14 h-14 rounded-full border-4 border-t-transparent animate-spin mb-4"
-        style={{ borderColor: `${color}40`, borderTopColor: color }}
-      />
-      <p
-        className="text-xs tracking-[0.25em] uppercase"
-        style={{ color, fontFamily: character?.fontFamily ?? 'var(--font-orbitron)' }}
-      >
-        LOADING {character?.worldName ?? 'WORLD'}...
-      </p>
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] px-4">
+      <div className="flex items-center gap-3">
+        <div
+          className="w-4 h-4 rounded-full border-2 border-t-transparent animate-spin"
+          style={{ borderColor: `${color}40`, borderTopColor: color }}
+        />
+        <span className="text-xs font-mono text-zinc-400 tracking-wider uppercase">
+          Loading {character?.worldName ?? 'Portfolio'}...
+        </span>
+      </div>
     </div>
   );
 }
@@ -57,7 +56,7 @@ export function WorldView() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
+    <div className="relative min-h-screen bg-[var(--bg-page)] overflow-x-hidden">
       <GameHUD />
       <Suspense fallback={<WorldLoaderFallback />}>{renderWorld()}</Suspense>
     </div>

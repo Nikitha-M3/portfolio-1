@@ -1,60 +1,94 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Castle,
-  Crown,
-  Scroll,
-  Sword,
-  Trophy,
-  BookOpen,
-  Award,
-  Send,
-  Mail,
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Code2,
-  Star,
-  Coins,
-  Lock,
-  Unlock,
+  Terminal,
+  Layers,
+  Play,
+  Globe,
   X,
-  ChevronRight,
-  ChevronLeft,
-  ChevronDown,
-  MapPin,
-  Box,
-  Sparkles,
-  Image as ImageIcon,
 } from 'lucide-react';
 import { useGame } from '../../hooks/useGame';
-import { WebGLCanvas } from '../../components/common/WebGLCanvas';
 import { CodeKingdomScene } from './CodeKingdomScene';
+import { WorldHero } from '../../components/worlds/WorldHero';
+import {
+  SectionHeader,
+  AboutSection,
+  ExperienceSection,
+  CredentialsSection,
+  ContactSection,
+} from '../../components/worlds/PortfolioShared';
 import type { Project } from '../../types';
 
-const GOLD = '#ffd700';
-const ORANGE = '#ff6b35';
-const CREAM = '#fff8e7';
+const ACCENT = '#f43f5e';
 const CURRENT_YEAR = new Date().getFullYear();
 
-function KingdomFallbackBg() {
-  return (
-    <div
-      className="absolute inset-0"
-      style={{
-        background: 'linear-gradient(180deg, #2b090d 0%, #5c1218 55%, #1a0707 100%)',
-      }}
-    />
-  );
-}
+const LARAVEL_TABS = [
+  {
+    id: 'routes',
+    file: 'routes/api.php',
+    endpoint: 'POST /api/v1/orders/checkout',
+    code: [
+      "Route::middleware(['auth:sanctum', 'throttle:api'])",
+      "  ->prefix('v1')->group(function () {",
+      "    Route::post('/orders/checkout', [OrderController::class, 'store']);",
+      "    Route::get('/catalog/products', [CatalogController::class, 'index']);",
+      '  });',
+    ],
+    response: [
+      'HTTP/1.1 201 Created · 42ms',
+      '{ "status": "dispatched", "order_ref": "ORD-9042", "queue": "emails" }',
+    ],
+  },
+  {
+    id: 'eloquent',
+    file: 'app/Models/Order.php',
+    endpoint: 'Eloquent Query · Eager Loaded',
+    code: [
+      'public function scopeVerifiedWithItems($query)',
+      '{',
+      "  return $query->with(['items.product', 'customer:id,name'])",
+      "    ->where('payment_status', 'paid')",
+      '    ->latest();',
+      '}',
+    ],
+    response: [
+      'SQL · 3 indexed queries · 6.4ms',
+      'Loaded 24 order records with zero N+1 queries',
+    ],
+  },
+  {
+    id: 'queue',
+    file: 'app/Jobs/ProcessCheckout.php',
+    endpoint: 'php artisan queue:work --tries=3',
+    code: [
+      'public function handle(PaymentGateway $gateway): void',
+      '{',
+      '  DB::transaction(function () use ($gateway) {',
+      '    $gateway->capture($this->order->payment_intent);',
+      '    $this->order->markFulfilled();',
+      '  });',
+      '}',
+    ],
+    response: [
+      '[200] App\\Jobs\\ProcessCheckout ......... DONE (18.2ms)',
+      'Inventory synced & receipt queued via Redis',
+    ],
+  },
+] as const;
 
 export function CodeKingdomWorld() {
-  const { worldData, character, setCurrentSection, unlockAchievement, addXp, playSfx } = useGame();
-  const [coins, setCoins] = useState(12);
-  const [unlockedSkills, setUnlockedSkills] = useState<string[]>(['Laravel', 'PHP', 'MySQL']);
-  const [selectedKingdom, setSelectedKingdom] = useState<Project | null>(null);
+  const { worldData, character, setCurrentSection, playSfx } = useGame();
+  const [skillFilter, setSkillFilter] = useState<string>('All');
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [screenshotIdx, setScreenshotIdx] = useState(0);
-  const [demoNotice, setDemoNotice] = useState<string | null>(null);
-  const [formState, setFormState] = useState({ name: '', email: '', message: '' });
-  const [sentNotice, setSentNotice] = useState(false);
+  const [activeCodeTab, setActiveCodeTab] = useState<string>('routes');
+  const [simRunning, setSimRunning] = useState(false);
 
   if (!worldData || !character) return null;
 
@@ -69,395 +103,379 @@ export function CodeKingdomWorld() {
     contactLinks,
   } = worldData;
 
+  const categories = ['All', ...Array.from(new Set(skills.map((s) => s.category ?? 'Backend')))];
+  const filteredSkills =
+    skillFilter === 'All' ? skills : skills.filter((s) => (s.category ?? 'Backend') === skillFilter);
+
   const onEnter = (id: string) => () => setCurrentSection(id);
 
-  const handleCollectCoin = () => {
-    playSfx('coin');
-    setCoins((c) => c + 1);
-    addXp(15);
-  };
-
-  const toggleUnlockSkill = (name: string) => {
-    if (unlockedSkills.includes(name)) {
-      playSfx('coin');
-      setCoins((c) => c + 1);
-      return;
-    }
-    playSfx('unlock');
-    setUnlockedSkills((prev) => [...prev, name]);
-    setCoins((c) => c + 5);
-    addXp(30);
-    unlockAchievement('kingdom-builder');
-  };
-
-  const openKingdomDetails = (proj: Project) => {
+  const openProjectModal = (proj: Project) => {
     playSfx('select');
     setScreenshotIdx(0);
-    setDemoNotice(null);
-    setSelectedKingdom(proj);
-    unlockAchievement('kingdom-builder');
+    setSelectedProject(proj);
   };
 
-  const handleExternalAction = (url: string | undefined, label: string) => {
+  const currentTab = LARAVEL_TABS.find((t) => t.id === activeCodeTab) ?? LARAVEL_TABS[0];
+
+  const triggerSim = () => {
     playSfx('select');
-    if (!url || url === '#') {
-      setDemoNotice(`${label} URL is currently set to placeholder "#" in src/data/laravelDeveloper.ts.`);
-      return;
-    }
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    playSfx('mission');
-    setSentNotice(true);
-    unlockAchievement('comms-active');
-    setFormState({ name: '', email: '', message: '' });
-    window.setTimeout(() => setSentNotice(false), 5000);
+    setSimRunning(true);
+    setTimeout(() => setSimRunning(false), 750);
   };
 
   return (
-    <div className="min-h-screen bg-[#1a0707] text-[#fff8e7] relative overflow-x-hidden">
-      {/* 1. HERO — CODE KINGDOM CASTLE STAGE */}
-      <motion.section
-        id="hero"
-        onViewportEnter={onEnter('hero')}
-        className="relative min-h-screen flex items-center justify-center pt-16 overflow-hidden"
-      >
-        <div className="absolute inset-0 z-0">
-          <WebGLCanvas camera={{ position: [0, 2.4, 9.6], fov: 48 }} fallback={<KingdomFallbackBg />}>
-            <CodeKingdomScene characterImage={character.image} onCollectCoin={handleCollectCoin} />
-          </WebGLCanvas>
-        </div>
+    <div className="min-h-screen bg-[var(--bg-page)] text-zinc-900 dark:text-zinc-900 dark:text-zinc-100 transition-colors duration-300 relative overflow-x-hidden">
+      {/* 1. HERO */}
+      <WorldHero
+        accent={ACCENT}
+        eyebrow={character.worldName}
+        title={character.name}
+        image={character.image}
+        tagline={worldData.heroTagline}
+        description={worldData.heroDescription}
+        scene={<CodeKingdomScene />}
+        primary={{ label: 'Explore Projects', target: 'projects' }}
+        secondary={{ label: 'Get in Touch', target: 'contact' }}
+        marqueeItems={skills.map((sk) => sk.name)}
+        stats={[
+          { label: 'Skills', value: `${skills.length}+ core` },
+          { label: 'Projects', value: `${projects.length} shipped` },
+          { label: 'Certified', value: `${certifications.length} creds` },
+        ]}
+        onEnter={onEnter('hero')}
+      />
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pointer-events-none">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-            className="lg:col-span-7 pointer-events-auto rounded-2xl p-6 sm:p-8 border-4 shadow-[0_10px_0_#000]"
-            style={{
-              backgroundColor: 'rgba(38, 10, 12, 0.86)',
-              borderColor: GOLD,
-            }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <span
-                className="px-3 py-1 rounded text-[10px] tracking-widest uppercase border-2"
-                style={{ fontFamily: 'var(--font-retro)', borderColor: ORANGE, color: GOLD, backgroundColor: '#4b1116' }}
-              >
-                WORLD 2-1 // {character.worldName}
-              </span>
-              <button
-                onClick={handleCollectCoin}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 text-xs font-bold cursor-pointer hover:scale-105 transition-transform"
-              >
-                <Coins size={14} className="text-yellow-400" />
-                <span style={{ fontFamily: 'var(--font-retro)', fontSize: '10px' }}>x {coins}</span>
-              </button>
-            </div>
+      {/* 2. ABOUT */}
+      <AboutSection
+        aboutText={worldData.aboutText}
+        location={worldData.location}
+        accent={ACCENT}
+        stats={[
+          { label: 'Architecture', value: 'Laravel & MVC' },
+          { label: 'Applications', value: `${projects.length} Shipped` },
+          { label: 'Core Skills', value: `${skills.length} Technologies` },
+        ]}
+        onEnter={onEnter('about')}
+      />
 
-            <h1
-              className="text-2xl sm:text-4xl font-bold leading-snug mb-3 glow-orange"
-              style={{ fontFamily: 'var(--font-retro)', color: GOLD }}
-            >
-              {character.name}
-            </h1>
-            <p className="text-sm sm:text-base font-bold text-orange-300 mb-3">
-              {character.title} &mdash; {worldData.heroTagline}
-            </p>
-            <p className="text-sm sm:text-base text-amber-50/85 leading-relaxed mb-6">
-              {worldData.heroDescription}
-            </p>
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                onClick={() => {
-                  playSfx('select');
-                  document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="px-5 py-3 rounded-lg text-xs font-bold uppercase tracking-wider border-2 shadow-[0_4px_0_#000] active:translate-y-0.5 transition-all cursor-pointer"
-                style={{
-                  fontFamily: 'var(--font-retro)',
-                  backgroundColor: ORANGE,
-                  borderColor: GOLD,
-                  color: CREAM,
-                }}
-              >
-                EXPLORE KINGDOMS
-              </button>
-              <button
-                onClick={() => {
-                  playSfx('coin');
-                  document.getElementById('skills')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="px-5 py-3 rounded-lg text-xs font-bold uppercase tracking-wider border-2 border-amber-400/60 text-amber-300 hover:bg-amber-400/15 transition-colors cursor-pointer"
-                style={{ fontFamily: 'var(--font-retro)' }}
-              >
-                ABILITIES
-              </button>
-            </div>
-            <p className="text-xs text-amber-200/70 mt-4">
-              TIP: Click the 3D golden coins or &ldquo;?&rdquo; blocks in the castle sky to collect coins!
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2, duration: 0.6 }}
-            className="lg:col-span-5 hidden sm:flex justify-center pointer-events-auto"
-          >
-            <div className="p-6 rounded-2xl border-4 border-amber-400 bg-[#2d0c0e]/85 text-center w-64 shadow-[0_10px_0_#000]">
-              <img
-                src={character.image}
-                alt={character.name}
-                className="h-44 mx-auto object-contain drop-shadow-[0_10px_18px_rgba(255,107,53,0.45)] animate-float"
-              />
-              <div className="mt-3 pt-3 border-t border-amber-400/30">
-                <p className="text-[10px] text-amber-300" style={{ fontFamily: 'var(--font-retro)' }}>
-                  LARAVEL KNIGHT
-                </p>
-                <p className="text-xs text-amber-100/70 mt-1">{character.subtitle}</p>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1 text-amber-300 animate-bounce">
-          <span className="text-[10px]" style={{ fontFamily: 'var(--font-retro)' }}>
-            SCROLL DOWN
-          </span>
-          <ChevronDown size={18} />
-        </div>
-      </motion.section>
-
-      {/* 2. ABOUT ME — ROYAL PARCHMENT SCROLL */}
-      <motion.section
-        id="about"
-        onViewportEnter={onEnter('about')}
-        viewport={{ amount: 0.25 }}
-        className="py-20 px-4 sm:px-8 md:pl-20 max-w-5xl mx-auto"
-      >
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-3 mb-2">
-            <Scroll className="text-yellow-400" size={24} />
-            <h2 className="text-lg sm:text-2xl font-bold" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-              THE ARCHITECT&apos;S SCROLL
-            </h2>
-          </div>
-        </div>
-
-        <div className="relative rounded-xl border-4 border-[#6c3b1a] bg-gradient-to-br from-[#f7e7c4] to-[#e9cf9c] text-[#42200c] p-6 sm:p-10 shadow-[0_12px_35px_rgba(0,0,0,0.65)]">
-          <div
-            className="inline-block px-4 py-1.5 rounded border-2 border-yellow-400 bg-[#8b1a1a] text-yellow-300 text-[10px] mb-5"
-            style={{ fontFamily: 'var(--font-retro)' }}
-          >
-            ABOUT ME // ROYAL CHRONICLE
-          </div>
-          <p className="text-base sm:text-lg leading-relaxed font-medium mb-6">{worldData.aboutText}</p>
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#6c3b1a]/30 text-sm font-semibold text-[#7c1d26]">
-            <span className="flex items-center gap-2">
-              <MapPin size={16} /> {worldData.location}
-            </span>
-            <span className="flex items-center gap-2">
-              <Crown size={16} /> {skills.length} Abilities Mastered
-            </span>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* 3. DEVELOPMENT SKILLS — UNLOCKABLE ABILITIES */}
+      {/* 3. SKILLS */}
       <motion.section
         id="skills"
         onViewportEnter={onEnter('skills')}
         viewport={{ amount: 0.2 }}
-        className="py-20 px-4 sm:px-8 md:pl-20 max-w-6xl mx-auto"
+        className="py-20 px-5 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
       >
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-3 mb-2">
-            <Sword className="text-yellow-400" size={24} />
-            <h2 className="text-lg sm:text-2xl font-bold" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-              UNLOCKABLE ABILITIES
-            </h2>
-          </div>
-          <p className="text-sm text-amber-200/75">
-            Click any ability block to unlock or charge it for bonus Kingdom Coins!
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {skills.map((skill, idx) => {
-            const unlocked = unlockedSkills.includes(skill.name);
-            const stars = Math.max(1, Math.round(skill.level / 20));
-            return (
-              <motion.button
-                key={skill.name}
-                type="button"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: idx * 0.05 }}
-                whileHover={{ y: -5 }}
-                onClick={() => toggleUnlockSkill(skill.name)}
-                className="text-left p-5 rounded-xl border-2 transition-all cursor-pointer shadow-[0_6px_0_#000]"
-                style={{
-                  background: unlocked
-                    ? 'linear-gradient(145deg, #3a1214, #1f080a)'
-                    : 'linear-gradient(145deg, #240b0c, #150506)',
-                  borderColor: unlocked ? GOLD : 'rgba(255, 107, 53, 0.35)',
-                }}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span
-                    className="text-xs font-bold"
-                    style={{ fontFamily: 'var(--font-retro)', color: unlocked ? GOLD : ORANGE }}
+        <SectionHeader
+          eyebrow="Capabilities"
+          title="Engineering Skills"
+          accent={ACCENT}
+          action={
+            <div className="flex flex-wrap gap-1.5">
+              {categories.map((cat) => {
+                const active = skillFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => {
+                      playSfx('select');
+                      setSkillFilter(cat);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-black/[0.08] text-zinc-950 dark:bg-black/[0.08] dark:bg-white/[0.1] dark:text-white border border-black/15 dark:border-white/15'
+                        : 'bg-black/[0.02] dark:bg-white/[0.02] text-zinc-600 dark:text-zinc-400 border border-black/[0.07] dark:border-white/[0.06] hover:text-zinc-800 dark:text-zinc-200'
+                    }`}
                   >
-                    {skill.name}
-                  </span>
-                  {unlocked ? (
-                    <Unlock size={18} className="text-yellow-400" />
-                  ) : (
-                    <Lock size={18} className="text-orange-400/60" />
-                  )}
-                </div>
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          }
+        />
 
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: 5 }).map((_, si) => (
-                      <Star
-                        key={si}
-                        size={14}
-                        fill={si < stars ? GOLD : 'transparent'}
-                        color={si < stars ? GOLD : '#5a2d2d'}
-                      />
-                    ))}
-                  </div>
-                  <span className="font-mono text-amber-200">{skill.level}% XP</span>
-                </div>
-
-                {/* Normalized 0-100% XP Bar */}
-                <div className="h-3 rounded-full bg-[#311011] border border-amber-400/30 overflow-hidden mb-3">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${skill.level}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.9, ease: 'easeOut' }}
-                    className="h-full rounded-full"
-                    style={{ background: `linear-gradient(90deg, ${ORANGE}, ${GOLD})` }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-amber-100/75">{skill.description ?? skill.category}</span>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
-      </motion.section>
-
-      {/* 4. TECHNOLOGIES — POWER-UP INVENTORY */}
-      <motion.section
-        id="technologies"
-        onViewportEnter={onEnter('technologies')}
-        viewport={{ amount: 0.2 }}
-        className="py-20 px-4 sm:px-8 md:pl-20 max-w-6xl mx-auto"
-      >
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-3 mb-2">
-            <Box className="text-yellow-400" size={24} />
-            <h2 className="text-lg sm:text-2xl font-bold" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-              ROYAL ARSENAL // TECHNOLOGIES
-            </h2>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {toolsOrTech.map((tech, idx) => (
-            <motion.div
-              key={tech.name}
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.04 }}
-              whileHover={{ scale: 1.04 }}
-              className="p-4 rounded-xl border-2 border-amber-400/40 bg-gradient-to-b from-[#451215] to-[#22090b] text-center shadow-[0_5px_0_#000]"
-            >
-              <div className="w-11 h-11 rounded-lg mx-auto mb-3 bg-gradient-to-br from-orange-500 to-yellow-400 flex items-center justify-center text-[#1a0707] font-black shadow-lg">
-                ?
+        {/* Interactive Laravel Architecture Studio */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="mb-10 rounded-3xl surface-card overflow-hidden border border-black/[0.08] dark:border-white/[0.08]"
+          style={{ ['--spot-color' as string]: ACCENT }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-black/[0.07] dark:border-white/[0.07] bg-black/[0.025] dark:bg-white/[0.025]">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
               </div>
-              <h3 className="text-xs font-bold mb-1" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-                {tech.name}
-              </h3>
-              <p className="text-[11px] text-orange-300 font-semibold mb-1">{tech.category}</p>
-              <p className="text-xs text-amber-100/70 leading-snug">{tech.description}</p>
+              <div className="flex flex-wrap gap-1">
+                {LARAVEL_TABS.map((tab) => {
+                  const active = tab.id === activeCodeTab;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => {
+                        playSfx('select');
+                        setActiveCodeTab(tab.id);
+                      }}
+                      className={`px-3 py-1 rounded-lg font-mono text-[11px] transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-black/[0.08] dark:bg-white/[0.1] text-zinc-950 dark:text-white font-semibold'
+                          : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                      }`}
+                    >
+                      {tab.file}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              onClick={triggerSim}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono text-[11px] font-semibold text-[#07070a] transition-transform active:scale-95 cursor-pointer"
+              style={{ backgroundColor: ACCENT }}
+            >
+              <Play size={11} className={simRunning ? 'animate-pulse' : ''} />
+              {simRunning ? 'Dispatching...' : 'Simulate'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-7 p-5 sm:p-6 font-mono text-xs leading-relaxed overflow-x-auto border-b lg:border-b-0 lg:border-r border-black/[0.07] dark:border-white/[0.07]">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentTab.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-1"
+                >
+                  {currentTab.code.map((line, i) => (
+                    <div key={i} className="flex gap-4">
+                      <span className="select-none text-zinc-400 dark:text-zinc-600 w-4 text-right">
+                        {i + 1}
+                      </span>
+                      <span className="text-zinc-800 dark:text-zinc-200 whitespace-pre">
+                        {line}
+                      </span>
+                    </div>
+                  ))}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="lg:col-span-5 p-5 sm:p-6 bg-black/[0.02] dark:bg-[#09090c]/60 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                    Runtime Output
+                  </span>
+                  <span
+                    className="font-mono text-[10px] px-2 py-0.5 rounded-full border"
+                    style={{
+                      borderColor: `${ACCENT}40`,
+                      color: ACCENT,
+                      backgroundColor: `${ACCENT}12`,
+                    }}
+                  >
+                    {currentTab.endpoint}
+                  </span>
+                </div>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`${currentTab.id}-${simRunning}`}
+                    initial={{ opacity: 0, x: 8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className="space-y-2 font-mono text-xs"
+                  >
+                    {currentTab.response.map((line, i) => (
+                      <p
+                        key={i}
+                        className={
+                          i === 0
+                            ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                            : 'text-zinc-600 dark:text-zinc-400'
+                        }
+                      >
+                        {line}
+                      </p>
+                    ))}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between font-mono text-[10px] text-zinc-500">
+                <span>Laravel 11 · PHP 8.3</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Healthy
+                </span>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {filteredSkills.map((skill, idx) => (
+            <motion.div
+              key={skill.name}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: idx * 0.04, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="group relative rounded-2xl surface-card surface-card-hover p-5 flex flex-col justify-between overflow-hidden"
+              style={{ ['--spot-color' as string]: ACCENT }}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.07] dark:border-white/[0.06] text-zinc-600 dark:text-zinc-400">
+                    <Terminal size={11} style={{ color: ACCENT }} />
+                    {skill.category ?? 'Backend'}
+                  </span>
+                  <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                </div>
+
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors">
+                  {skill.name}
+                </h3>
+
+                {skill.description && (
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    {skill.description}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-black/[0.06] dark:border-white/[0.05] flex items-center justify-between">
+                <span className="font-mono text-[10px] text-zinc-500 truncate">
+                  app/{(skill.category ?? 'Core').toLowerCase()}/{skill.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}
+                </span>
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: ACCENT, boxShadow: `0 0 10px ${ACCENT}` }}
+                />
+              </div>
             </motion.div>
           ))}
         </div>
       </motion.section>
 
-      {/* 5. PROJECTS — INTERACTIVE GAME KINGDOMS / LEVELS */}
+      {/* 4. STACK */}
       <motion.section
-        id="projects"
-        onViewportEnter={onEnter('projects')}
+        id="technologies"
+        onViewportEnter={onEnter('technologies')}
         viewport={{ amount: 0.2 }}
-        className="py-20 px-4 sm:px-8 md:pl-20 max-w-6xl mx-auto"
+        className="py-20 px-5 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
       >
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-3 mb-2">
-            <Castle className="text-yellow-400" size={24} />
-            <h2 className="text-lg sm:text-2xl font-bold" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-              GAME KINGDOMS // PROJECTS
-            </h2>
-          </div>
-          <p className="text-sm text-amber-200/75">
-            Select a Kingdom stage to inspect architecture, screenshots, live demo, and repository details.
-          </p>
-        </div>
+        <SectionHeader
+          eyebrow="Ecosystem"
+          title="Full-Stack Technologies"
+          description="Production-proven architecture layers powering scalable web applications."
+          accent={ACCENT}
+        />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {projects.map((proj, idx) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {toolsOrTech.map((tech, idx) => (
             <motion.div
-              key={proj.id}
-              initial={{ opacity: 0, y: 24 }}
+              key={tech.name}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: idx * 0.1 }}
-              whileHover={{ y: -6 }}
-              onClick={() => openKingdomDetails(proj)}
-              className="rounded-2xl border-2 border-amber-400/50 bg-gradient-to-br from-[#3c1012] to-[#1a0707] p-6 cursor-pointer shadow-[0_8px_0_#000] flex flex-col justify-between group"
+              transition={{ delay: idx * 0.04, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="group rounded-2xl surface-card surface-card-hover p-5 flex flex-col justify-between"
+              style={{ ['--spot-color' as string]: ACCENT }}
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <span
-                    className="px-3 py-1 rounded text-[10px] bg-orange-500 text-white"
-                    style={{ fontFamily: 'var(--font-retro)' }}
+                    className="px-2.5 py-1 rounded-md text-[10px] font-mono uppercase tracking-wider border"
+                    style={{
+                      backgroundColor: `${ACCENT}12`,
+                      borderColor: `${ACCENT}30`,
+                      color: ACCENT,
+                    }}
                   >
-                    WORLD 2-{proj.missionLevel ?? idx + 1}
+                    {tech.badge ?? tech.category}
                   </span>
-                  <Crown size={18} className="text-yellow-400 group-hover:rotate-12 transition-transform" />
+                  <Layers size={14} className="text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300 transition-colors" />
+                </div>
+                <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-1.5">
+                  {tech.name}
+                </h3>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  {tech.description}
+                </p>
+              </div>
+              <div className="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.05] flex items-center justify-between font-mono text-[10px] text-zinc-500">
+                <span>{tech.category}</span>
+                <span>LAYER {String(idx + 1).padStart(2, '0')}</span>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </motion.section>
+
+      {/* 5. PROJECTS */}
+      <motion.section
+        id="projects"
+        onViewportEnter={onEnter('projects')}
+        viewport={{ amount: 0.2 }}
+        className="py-20 px-5 sm:px-8 max-w-6xl mx-auto border-t border-black/[0.07] dark:border-white/[0.06]"
+      >
+        <SectionHeader
+          eyebrow="Selected Work"
+          title="Featured Applications"
+          accent={ACCENT}
+        />
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {projects.map((proj, idx) => (
+            <div
+              key={proj.id}
+              onClick={() => openProjectModal(proj)}
+              className="group rounded-2xl surface-card surface-card-hover p-6 flex flex-col justify-between cursor-pointer"
+            >
+              <div>
+                {/* Browser / IDE Mockup Header */}
+                <div className="rounded-xl bg-black/[0.025] dark:bg-white/[0.025] border border-black/[0.07] dark:border-white/[0.06] p-4 mb-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-rose-500/75" />
+                      <span className="w-2 h-2 rounded-full bg-amber-400/75" />
+                      <span className="w-2 h-2 rounded-full bg-emerald-400/75" />
+                    </div>
+                    <span className="inline-flex items-center gap-1 font-mono text-[10px] text-zinc-500">
+                      <Globe size={10} style={{ color: ACCENT }} />
+                      0{idx + 1}
+                    </span>
+                  </div>
+                  <p className="font-mono text-xs text-zinc-700 dark:text-zinc-300 truncate">
+                    {proj.screenshots?.[0]?.title ?? proj.title}
+                  </p>
+                  <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                    {proj.roleImpact ?? 'Laravel Full-Stack System'}
+                  </p>
                 </div>
 
-                {/* Mini Kingdom Preview Banner */}
-                <div className="h-28 rounded-xl mb-4 border border-amber-400/30 bg-[#1a0707] flex flex-col items-center justify-center p-3 relative overflow-hidden">
-                  <div className="absolute inset-0 opacity-20 bg-gradient-to-tr from-orange-500 via-red-700 to-yellow-400" />
-                  <Castle size={32} className="text-amber-300 relative z-10 mb-1" />
-                  <span className="text-[10px] text-amber-200/80 font-mono relative z-10">
-                    {proj.screenshots?.length ?? 2} SCREENS AVAILABLE
-                  </span>
-                </div>
-
-                <h3 className="text-sm sm:text-base font-bold mb-2" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2 group-hover:text-zinc-950 dark:group-hover:text-zinc-950 dark:hover:text-white">
                   {proj.title}
                 </h3>
-                <p className="text-sm text-amber-100/80 leading-relaxed mb-4">{proj.description}</p>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-5">
+                  {proj.description}
+                </p>
 
-                <div className="flex flex-wrap gap-1.5 mb-4">
+                <div className="flex flex-wrap gap-1.5 mb-6">
                   {proj.technologies.map((tech) => (
                     <span
                       key={tech}
-                      className="text-[11px] px-2.5 py-0.5 rounded bg-[#6b151a] border border-amber-400/35 text-amber-200"
+                      className="px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-black/[0.04] dark:bg-white/[0.04] text-zinc-700 dark:text-zinc-300 border border-black/[0.07] dark:border-white/[0.06]"
                     >
                       {tech}
                     </span>
@@ -465,82 +483,86 @@ export function CodeKingdomWorld() {
                 </div>
               </div>
 
-              <div
-                className="flex items-center gap-1.5 text-xs pt-3 border-t border-amber-400/20 text-orange-300 group-hover:text-yellow-300"
-                style={{ fontFamily: 'var(--font-retro)', fontSize: '10px' }}
-              >
-                <span>ENTER KINGDOM</span>
-                <ChevronRight size={14} />
+              <div className="pt-4 border-t border-black/[0.07] dark:border-white/[0.06] flex items-center justify-between text-xs font-medium text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-950 dark:group-hover:text-zinc-950 dark:hover:text-white">
+                <span>Inspect architecture</span>
+                <ArrowUpRight
+                  size={15}
+                  className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  style={{ color: ACCENT }}
+                />
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
 
-        {/* Interactive Kingdom Details Screen Modal */}
+        {/* Project Architecture Modal */}
         <AnimatePresence>
-          {selectedKingdom && (
+          {selectedProject && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setSelectedKingdom(null)}
-              className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+              onClick={() => setSelectedProject(null)}
+              className="fixed inset-0 z-[80] bg-black/50 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
             >
               <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.9, opacity: 0 }}
+                initial={{ scale: 0.96, opacity: 0, y: 8 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.96, opacity: 0, y: 8 }}
+                transition={{ duration: 0.2 }}
                 onClick={(e) => e.stopPropagation()}
-                className="max-w-2xl w-full max-h-[88vh] overflow-y-auto rounded-2xl border-4 border-yellow-400 bg-gradient-to-b from-[#340d10] to-[#1a0707] p-6 sm:p-8 relative shadow-[0_14px_50px_rgba(0,0,0,0.9)]"
+                className="max-w-2xl w-full max-h-[88vh] overflow-y-auto rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#111114] p-6 sm:p-8 relative shadow-2xl"
               >
                 <button
-                  onClick={() => setSelectedKingdom(null)}
-                  className="absolute top-4 right-4 text-amber-200 hover:text-white cursor-pointer"
-                  aria-label="Close Kingdom Details"
+                  onClick={() => setSelectedProject(null)}
+                  className="absolute top-5 right-5 p-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:bg-white/[0.06] transition-colors cursor-pointer"
+                  aria-label="Close modal"
                 >
-                  <X size={22} />
+                  <X size={18} />
                 </button>
 
-                <span
-                  className="inline-block px-3 py-1 rounded bg-orange-500 text-white text-[10px] mb-2"
-                  style={{ fontFamily: 'var(--font-retro)' }}
-                >
-                  KINGDOM STAGE 2-{selectedKingdom.missionLevel ?? 1}
-                </span>
-                <h3
-                  className="text-lg sm:text-xl font-bold mb-3"
-                  style={{ fontFamily: 'var(--font-retro)', color: GOLD }}
-                >
-                  {selectedKingdom.title}
+                <p className="font-mono text-xs uppercase tracking-wider mb-1.5" style={{ color: ACCENT }}>
+                  Project 0{selectedProject.missionLevel ?? 1}
+                </p>
+                <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-3">
+                  {selectedProject.title}
                 </h3>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-6">
+                  {selectedProject.description}
+                </p>
 
-                {/* Interactive Screenshots Viewer */}
-                {selectedKingdom.screenshots && selectedKingdom.screenshots.length > 0 && (
-                  <div className="mb-5 rounded-xl border-2 border-amber-400/40 bg-[#120405] p-4">
+                {/* Clean Minimal Interactive Preview */}
+                {selectedProject.screenshots && selectedProject.screenshots.length > 0 && (
+                  <div className="mb-6 rounded-xl border border-black/[0.09] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] p-4 sm:p-5">
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-mono text-amber-300 flex items-center gap-1.5">
-                        <ImageIcon size={14} /> SCREENSHOT {screenshotIdx + 1} / {selectedKingdom.screenshots.length}
-                      </span>
-                      <div className="flex gap-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                        <span className="ml-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                          Module {screenshotIdx + 1} of {selectedProject.screenshots.length}
+                        </span>
+                      </div>
+                      <div className="flex gap-1">
                         <button
                           onClick={() =>
                             setScreenshotIdx((i) =>
-                              i === 0 ? selectedKingdom.screenshots!.length - 1 : i - 1
+                              i === 0 ? selectedProject.screenshots!.length - 1 : i - 1
                             )
                           }
-                          className="p-1.5 rounded border border-amber-400/40 hover:bg-amber-400/20 cursor-pointer"
-                          aria-label="Previous screenshot"
+                          className="p-1.5 rounded-lg border border-black/[0.09] dark:border-white/[0.08] text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.05] dark:bg-white/[0.05] cursor-pointer"
+                          aria-label="Previous module"
                         >
                           <ChevronLeft size={14} />
                         </button>
                         <button
                           onClick={() =>
                             setScreenshotIdx((i) =>
-                              (i + 1) % selectedKingdom.screenshots!.length
+                              (i + 1) % selectedProject.screenshots!.length
                             )
                           }
-                          className="p-1.5 rounded border border-amber-400/40 hover:bg-amber-400/20 cursor-pointer"
-                          aria-label="Next screenshot"
+                          className="p-1.5 rounded-lg border border-black/[0.09] dark:border-white/[0.08] text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.05] dark:bg-white/[0.05] cursor-pointer"
+                          aria-label="Next module"
                         >
                           <ChevronRight size={14} />
                         </button>
@@ -548,27 +570,21 @@ export function CodeKingdomWorld() {
                     </div>
 
                     {(() => {
-                      const shot = selectedKingdom.screenshots[screenshotIdx];
+                      const shot = selectedProject.screenshots[screenshotIdx];
                       return (
-                        <div
-                          className="rounded-lg p-4 border border-white/10"
-                          style={{
-                            background: `linear-gradient(135deg, ${shot.themeColor}33, #1a0707)`,
-                          }}
-                        >
-                          <div className="flex items-center gap-1.5 mb-3">
-                            <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
-                            <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-                            <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
-                            <span className="ml-2 text-xs font-mono text-amber-200">{shot.title}</span>
-                          </div>
-                          <p className="text-xs text-amber-50/85 mb-3">{shot.caption}</p>
-                          <div className="flex flex-wrap gap-2">
+                        <div className="rounded-lg p-4 bg-zinc-50 dark:bg-[#09090b] border border-black/[0.07] dark:border-white/[0.06]">
+                          <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-1">
+                            {shot.title}
+                          </h4>
+                          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
+                            {shot.caption}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
                             {shot.highlights.map((h) => (
                               <span
                                 key={h}
-                                className="text-[11px] font-mono px-2.5 py-1 rounded border"
-                                style={{ borderColor: `${shot.accentColor}66`, color: shot.accentColor }}
+                                className="text-[11px] font-mono px-2.5 py-0.5 rounded-md border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.03]"
+                                style={{ color: ACCENT }}
                               >
                                 {h}
                               </span>
@@ -580,268 +596,89 @@ export function CodeKingdomWorld() {
                   </div>
                 )}
 
-                <h4 className="text-xs font-bold uppercase text-orange-300 mb-1" style={{ fontFamily: 'var(--font-retro)' }}>
-                  DESCRIPTION
+                <h4 className="text-xs font-mono uppercase tracking-wider text-zinc-500 mb-3">
+                  Key Features
                 </h4>
-                <p className="text-sm text-amber-50/90 leading-relaxed mb-4">{selectedKingdom.description}</p>
-
-                <h4 className="text-xs font-bold uppercase text-orange-300 mb-2" style={{ fontFamily: 'var(--font-retro)' }}>
-                  KEY FEATURES
-                </h4>
-                <ul className="space-y-1.5 mb-4">
-                  {selectedKingdom.features.map((f, i) => (
-                    <li key={i} className="text-sm text-amber-100/85 flex items-start gap-2">
-                      <Sparkles size={14} className="text-yellow-400 shrink-0 mt-1" />
+                <ul className="space-y-2 mb-6">
+                  {selectedProject.features.map((f, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-zinc-300">
+                      <CheckCircle2 size={15} className="shrink-0 mt-0.5" style={{ color: ACCENT }} />
                       <span>{f}</span>
                     </li>
                   ))}
                 </ul>
 
-                <h4 className="text-xs font-bold uppercase text-orange-300 mb-2" style={{ fontFamily: 'var(--font-retro)' }}>
-                  TECHNOLOGIES
-                </h4>
-                <div className="flex flex-wrap gap-2 mb-6">
-                  {selectedKingdom.technologies.map((t) => (
+                <div className="flex flex-wrap gap-1.5 mb-5">
+                  {selectedProject.technologies.map((t) => (
                     <span
                       key={t}
-                      className="text-xs px-3 py-1 rounded bg-[#6b151a] border border-yellow-400/40 text-yellow-200"
+                      className="px-2.5 py-1 rounded-md text-xs font-mono bg-black/[0.04] dark:bg-white/[0.04] border border-black/[0.09] dark:border-white/[0.08] text-zinc-700 dark:text-zinc-300"
                     >
                       {t}
                     </span>
                   ))}
                 </div>
 
-                {demoNotice && (
-                  <div className="mb-4 p-3 rounded border border-amber-400/50 bg-amber-950/50 text-xs text-amber-200 font-mono">
-                    {demoNotice}
+                {(selectedProject.liveUrl && selectedProject.liveUrl !== '#') ||
+                (selectedProject.githubUrl && selectedProject.githubUrl !== '#') ? (
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    {selectedProject.liveUrl && selectedProject.liveUrl !== '#' && (
+                      <a
+                        href={selectedProject.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-zinc-950"
+                        style={{ backgroundColor: ACCENT }}
+                      >
+                        <ExternalLink size={13} /> Live Demo
+                      </a>
+                    )}
+                    {selectedProject.githubUrl && selectedProject.githubUrl !== '#' && (
+                      <a
+                        href={selectedProject.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium border border-black/10 dark:border-white/10 text-zinc-800 dark:text-zinc-200 hover:bg-black/[0.05] dark:bg-white/[0.05]"
+                      >
+                        <Code2 size={13} /> Source Code
+                      </a>
+                    )}
                   </div>
-                )}
-
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    onClick={() => handleExternalAction(selectedKingdom.liveUrl, 'Live Demo')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase border-2 border-yellow-400 bg-orange-600 text-white hover:bg-orange-500 cursor-pointer"
-                    style={{ fontFamily: 'var(--font-retro)', fontSize: '10px' }}
-                  >
-                    <ExternalLink size={14} /> LIVE DEMO
-                  </button>
-                  <button
-                    onClick={() => handleExternalAction(selectedKingdom.githubUrl, 'GitHub Repository')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase border-2 border-amber-400/50 text-amber-200 hover:bg-amber-400/15 cursor-pointer"
-                    style={{ fontFamily: 'var(--font-retro)', fontSize: '10px' }}
-                  >
-                    <Code2 size={14} /> GITHUB REPO
-                  </button>
-                </div>
+                ) : null}
               </motion.div>
             </motion.div>
           )}
         </AnimatePresence>
       </motion.section>
 
-      {/* 6. EXPERIENCE — QUEST LOG */}
-      <motion.section
-        id="experience"
-        onViewportEnter={onEnter('experience')}
-        viewport={{ amount: 0.2 }}
-        className="py-20 px-4 sm:px-8 md:pl-20 max-w-5xl mx-auto"
-      >
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-3">
-            <Scroll className="text-yellow-400" size={24} />
-            <h2 className="text-lg sm:text-2xl font-bold" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-              ROYAL QUEST LOG // EXPERIENCE
-            </h2>
-          </div>
-        </div>
+      {/* 6. EXPERIENCE */}
+      <ExperienceSection
+        experience={experience}
+        accent={ACCENT}
+        onEnter={onEnter('experience')}
+      />
 
-        <div className="space-y-6">
-          {experience.map((exp, idx) => (
-            <motion.div
-              key={exp.id}
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.1 }}
-              className="p-6 rounded-xl border-2 border-amber-400/40 bg-gradient-to-r from-[#380e11] to-[#1f080a] shadow-[0_6px_0_#000]"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <h3 className="text-sm sm:text-base font-bold" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-                  {exp.role}
-                </h3>
-                <span className="text-xs font-mono px-3 py-1 rounded bg-orange-500/20 border border-orange-400/40 text-orange-300">
-                  {exp.period}
-                </span>
-              </div>
-              <p className="text-sm font-bold text-orange-300 mb-2">{exp.company}</p>
-              <p className="text-sm text-amber-100/85 mb-3">{exp.description}</p>
-              <ul className="space-y-1">
-                {exp.achievements.map((a, i) => (
-                  <li key={i} className="text-xs text-amber-200/80 flex items-start gap-2">
-                    <Crown size={12} className="text-yellow-400 shrink-0 mt-0.5" />
-                    <span>{a}</span>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          ))}
-        </div>
-      </motion.section>
-
-      {/* 7. EDUCATION & 8. CERTIFICATES */}
-      <motion.section
-        id="education"
-        onViewportEnter={onEnter('education')}
-        viewport={{ amount: 0.2 }}
-        className="py-20 px-4 sm:px-8 md:pl-20 max-w-6xl mx-auto"
-      >
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-3">
-            <BookOpen className="text-yellow-400" size={24} />
-            <h2 className="text-lg sm:text-2xl font-bold" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-              THE ROYAL ACADEMY // EDUCATION
-            </h2>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
-          {education.map((edu) => (
-            <div
-              key={edu.id}
-              className="p-6 rounded-xl border-2 border-amber-400/45 bg-gradient-to-br from-[#380e11] to-[#1a0707] shadow-[0_6px_0_#000]"
-            >
-              <Crown size={20} className="text-yellow-400 mb-2" />
-              <h3 className="text-sm font-bold mb-1" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-                {edu.degree}
-              </h3>
-              <p className="text-sm text-orange-300 font-semibold">{edu.institution}</p>
-              <p className="text-xs font-mono text-amber-200/70 mt-1">{edu.period}</p>
-              {edu.description && <p className="text-sm text-amber-100/80 mt-3">{edu.description}</p>}
-            </div>
-          ))}
-        </div>
-
-        <div id="certifications">
-          <motion.div onViewportEnter={onEnter('certifications')} viewport={{ amount: 0.3 }} />
-          <div className="text-center mb-10">
-            <div className="inline-flex items-center gap-3">
-              <Trophy className="text-yellow-400" size={24} />
-              <h2 className="text-lg sm:text-2xl font-bold" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-                CERTIFICATES &amp; MEDALS
-              </h2>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            {certifications.map((cert, i) => (
-              <motion.div
-                key={cert.id}
-                initial={{ opacity: 0, scale: 0.92 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.08 }}
-                className="p-6 rounded-xl border-2 border-yellow-400/45 bg-[#2d0c0e] text-center shadow-[0_6px_0_#000]"
-              >
-                <div className="w-14 h-14 rounded-full mx-auto mb-3 bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center text-[#1a0707]">
-                  <Award size={26} />
-                </div>
-                <h3 className="text-xs font-bold mb-2 leading-snug" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-                  {cert.name}
-                </h3>
-                <p className="text-sm text-orange-300">{cert.issuer}</p>
-                <p className="text-xs font-mono text-amber-200/60 mt-1">{cert.date}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </motion.section>
+      {/* 7 & 8. EDUCATION & CERTIFICATIONS */}
+      <CredentialsSection
+        education={education}
+        certifications={certifications}
+        accent={ACCENT}
+        onEnterEducation={onEnter('education')}
+        onEnterCertifications={onEnter('certifications')}
+      />
 
       {/* 9. CONTACT */}
-      <motion.section
-        id="contact"
-        onViewportEnter={onEnter('contact')}
-        viewport={{ amount: 0.25 }}
-        className="py-20 px-4 sm:px-8 md:pl-20 max-w-4xl mx-auto"
-      >
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-3">
-            <Mail className="text-yellow-400" size={24} />
-            <h2 className="text-lg sm:text-2xl font-bold" style={{ fontFamily: 'var(--font-retro)', color: GOLD }}>
-              CASTLE MESSENGER // CONTACT
-            </h2>
-          </div>
-        </div>
+      <ContactSection
+        contactEmail={contactEmail}
+        contactLinks={contactLinks}
+        accent={ACCENT}
+        roleLabel="Full-Stack Laravel"
+        onEnter={onEnter('contact')}
+      />
 
-        <div className="p-6 sm:p-8 rounded-2xl border-2 border-amber-400/50 bg-[#2a0a0c] shadow-[0_10px_0_#000]">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <input
-                type="text"
-                required
-                placeholder="Your Name"
-                value={formState.name}
-                onChange={(e) => setFormState((s) => ({ ...s, name: e.target.value }))}
-                className="w-full px-4 py-3 rounded-lg bg-[#160506] border-2 border-amber-400/30 text-sm text-amber-50 focus:outline-none focus:border-yellow-400"
-              />
-              <input
-                type="email"
-                required
-                placeholder="Your Email"
-                value={formState.email}
-                onChange={(e) => setFormState((s) => ({ ...s, email: e.target.value }))}
-                className="w-full px-4 py-3 rounded-lg bg-[#160506] border-2 border-amber-400/30 text-sm text-amber-50 focus:outline-none focus:border-yellow-400"
-              />
-            </div>
-            <textarea
-              required
-              rows={4}
-              placeholder="Write your Royal Quest or Laravel inquiry..."
-              value={formState.message}
-              onChange={(e) => setFormState((s) => ({ ...s, message: e.target.value }))}
-              className="w-full px-4 py-3 rounded-lg bg-[#160506] border-2 border-amber-400/30 text-sm text-amber-50 focus:outline-none focus:border-yellow-400"
-            />
-            <button
-              type="submit"
-              className="px-6 py-3 rounded-lg border-2 border-yellow-400 bg-gradient-to-r from-orange-600 to-[#8b1a1a] text-white text-xs font-bold uppercase flex items-center gap-2 hover:brightness-110 cursor-pointer"
-              style={{ fontFamily: 'var(--font-retro)' }}
-            >
-              <Send size={14} /> DISPATCH MESSENGER
-            </button>
-          </form>
-
-          {sentNotice && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-4 p-3 rounded border border-yellow-400/60 bg-amber-950/50 text-xs text-yellow-200"
-            >
-              Messenger dispatched to {contactEmail}! Thank you for visiting the Code Kingdom.
-            </motion.div>
-          )}
-
-          <div className="mt-6 pt-6 border-t border-amber-400/20 flex flex-wrap items-center justify-between gap-4">
-            <a href={`mailto:${contactEmail}`} className="flex items-center gap-2 text-sm text-orange-300 hover:underline">
-              <Mail size={15} /> {contactEmail}
-            </a>
-            <div className="flex flex-wrap gap-3">
-              {contactLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded border border-amber-400/35 text-xs text-amber-200 hover:bg-amber-400/15 flex items-center gap-1.5"
-                >
-                  {link.label} <ExternalLink size={12} />
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
-      </motion.section>
-
-      <footer className="text-center py-8 border-t border-amber-400/20 text-xs text-amber-200/50">
-        CODE KINGDOM // LARAVEL ARCHITECT REALM &bull; {CURRENT_YEAR}
+      <footer className="max-w-6xl mx-auto px-5 sm:px-8 py-8 border-t border-black/[0.07] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-4 text-xs text-zinc-500">
+        <span>{character.name} · {character.worldName}</span>
+        <span className="font-mono">&copy; {CURRENT_YEAR}</span>
       </footer>
     </div>
   );
